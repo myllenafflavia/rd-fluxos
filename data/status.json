@@ -1,5 +1,8 @@
 {
- "ok": false,
- "em": "2026-12-02T18:17:33.029Z",
- "erro": "Faltam os segredos RD_CLIENT_ID, RD_CLIENT_SECRET e RD_REFRESH_TOKEN."
+ "ok": true,
+ "em": "2026-12-02T18:27:22.313Z",
+ "linhas": 57,
+ "fluxos": 10,
+ "desde": "2026-09",
+ "ate": "2026-12"
 }
