@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BI Fluxos · Grupo Digna</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@700;800;900&family=Nunito+Sans:opsz,wght@6..12,400;6..12,600;6..12,700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: painel de trabalho, claro e direto, cada número com sua regra visível
+   IDEA: o quadro de acompanhamento dos fluxos, com filtro por nome sempre à vista
+   PICTURE: a evolução mensal de envios, entrega e hard bounce no topo
+   COLOUR and TYPE: azul Digna #1694D2 dominante, verde entrega, vermelho hard bounce; Nunito arredondada
+   LAYOUT: barra de contexto e filtros, abas, cartões em grade fluida que empilham abaixo de 600px */
+:root{color-scheme:light dark;
+--bg:light-dark(#f3f7fa,#0d1820);--panel:light-dark(#ffffff,#13232d);--ink:light-dark(#0f2a3d,#e4eef4);--mut:light-dark(#587083,#93a9b8);
+--line:light-dark(#dce6ed,#243a49);--soft:light-dark(#e6f3fa,#11344a);--blue:#1694D2;--blue2:light-dark(#0d6b9c,#62c2f0);
+--grey:light-dark(#b3c0ca,#5a6e7c);--red:light-dark(#d34848,#f07a7a);--green:light-dark(#279356,#4fc888);--amber:light-dark(#c98a00,#e8b83d)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Nunito Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.kn{font-family:Nunito,system-ui,sans-serif}
+h2{font-size:19px;margin:0 0 4px;font-weight:800}
+p{margin:0 0 8px}
+.mut{color:var(--mut)}.sm{font-size:13px}
+button,select,input{font:inherit;color:inherit}button{cursor:pointer}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.top{background:var(--panel);border-bottom:1px solid var(--line);z-index:20}
+@media(min-width:900px){.top{position:sticky;top:0}}
+.bar1{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;padding:10px max(3vw,14px)}
+.brand{display:flex;align-items:center;gap:10px;font-family:Nunito,system-ui,sans-serif;font-weight:900;font-size:18px}
+.brand svg{width:30px;height:30px;flex:none}
+.brand span{font-weight:700;color:var(--mut);font-size:14px}
+.ctx{display:flex;flex-wrap:wrap;gap:6px;flex:1 1 220px}
+.pill{display:inline-flex;align-items:center;gap:6px;background:var(--soft);color:var(--blue2);border-radius:999px;padding:3px 11px;font-weight:700;font-size:13px}
+.pill button{background:none;border:0;padding:0 0 0 2px;color:inherit;font-weight:900}
+.fresh{font-size:12.5px;color:var(--mut)}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--green);margin-right:5px}.dot.w{background:var(--amber)}
+.filters{display:flex;flex-wrap:wrap;gap:8px;padding:0 max(3vw,14px) 10px;align-items:flex-end}
+.fl{display:grid;gap:2px;font-size:12px;color:var(--mut);font-weight:700}
+.fl.grow{flex:1 1 280px}
+.in,.sel,.fb{min-height:40px;border:1px solid var(--line);background:var(--panel);border-radius:10px;padding:6px 12px;width:100%}
+.sel{width:auto}
+.fb{display:inline-flex;align-items:center;gap:6px;width:auto}
+.ms{position:relative}
+.ms>summary{list-style:none}.ms>summary::-webkit-details-marker{display:none}
+.pop{position:absolute;top:calc(100% + 6px);left:0;z-index:40;background:var(--panel);border:1px solid var(--line);border-radius:12px;box-shadow:0 12px 32px rgba(0,30,50,.18);padding:8px;width:min(380px,88vw);max-height:340px;overflow:auto}
+.pop label{display:flex;gap:8px;align-items:flex-start;padding:7px 8px;border-radius:8px;cursor:pointer;font-size:14px;overflow-wrap:anywhere}
+.pop label:hover{background:var(--soft)}
+input[type=checkbox]{accent-color:var(--blue);width:17px;height:17px;margin-top:2px;flex:none}
+.lnk{background:none;border:0;color:var(--blue2);font-weight:700;padding:6px 8px;border-radius:8px}.lnk:hover{background:var(--soft)}
+.hint{padding:0 max(3vw,14px) 8px;font-size:12.5px;color:var(--mut)}
+.tabs{display:flex;gap:2px;padding:0 max(3vw,14px);overflow-x:auto}
+.tab{background:none;border:0;border-bottom:3px solid transparent;padding:10px 14px;font-weight:800;color:var(--mut);white-space:nowrap}
+.tab[aria-selected=true]{color:var(--blue2);border-color:var(--blue)}
+main{padding:18px max(3vw,14px) 40px;display:grid;gap:16px;max-width:1500px;margin:0 auto}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;overflow:hidden}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.k{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px}
+.kl{font-size:12.5px;color:var(--mut);font-weight:700}
+.kn{font-size:30px;font-weight:900;line-height:1.1;margin-top:4px;font-variant-numeric:tabular-nums}
+.kn.bad{color:var(--red)}.kn.ok{color:var(--green)}.kn.wa{color:var(--amber)}
+.ks{font-size:12px;color:var(--mut);margin-top:3px}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,460px),1fr));gap:16px}
+.leg{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12.5px;color:var(--mut);margin:4px 0 8px}
+.leg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.fig{position:relative}.fig svg{display:block;width:100%}
+.tip{position:absolute;pointer-events:none;background:var(--panel);border:1px solid var(--line);box-shadow:0 6px 20px rgba(0,30,50,.2);font-size:12.5px;padding:6px 9px;border-radius:8px;z-index:5;white-space:nowrap}
+.sc{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:13.5px;font-variant-numeric:tabular-nums}
+th,td{padding:8px 9px;border-top:1px solid var(--line);text-align:right;white-space:nowrap}
+th{color:var(--mut);font-weight:700;font-size:12.5px;cursor:pointer;user-select:none;position:sticky;top:0;background:var(--panel)}
+th.on{color:var(--blue2)}
+th.t,td.t{text-align:left;white-space:normal;min-width:190px;max-width:340px;overflow-wrap:anywhere}
+td.bad{color:var(--red);font-weight:700}td.ok{color:var(--green);font-weight:700}td.wa{color:var(--amber);font-weight:700}
+.sb{display:flex;height:10px;border-radius:5px;overflow:hidden;background:var(--line);min-width:120px}.sb div{height:100%}
+.al{display:grid;gap:8px}
+.al>div{border-top:1px solid var(--line);padding-top:8px;font-size:14px}.al .r{display:flex;gap:10px;align-items:baseline;justify-content:space-between}
+.al b{overflow-wrap:anywhere}.al span{white-space:nowrap;color:var(--red);font-weight:800}
+.empty{padding:28px;text-align:center;color:var(--mut)}
+footer{padding:0 max(3vw,14px) 30px;color:var(--mut);font-size:12.5px;max-width:1500px;margin:0 auto}
+</style>
+</head>
+<body>
+<header class="top">
+ <div class="bar1">
+  <div class="brand"><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#1694D2"/><path d="M7 22l6-7 5 4 7-9" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>BI Fluxos <span>RD Station Marketing</span></div>
+  <div class="ctx" id="ctx"></div>
+  <div class="fresh" id="fresh"></div>
+ </div>
+ <div class="filters">
+  <label class="fl grow">O nome do fluxo contém<input class="in" id="q" type="text" placeholder="Ex.: D4M, FC, Novos Clientes" autocomplete="off"></label>
+  <label class="fl">De<select class="sel" id="de"></select></label>
+  <label class="fl">Até<select class="sel" id="ate"></select></label>
+  <details class="ms" id="ms"><summary class="fb" id="msb">Fluxos: todos</summary><div class="pop" id="pop"></div></details>
+  <button class="fb" id="limpar" type="button">Limpar filtros</button>
+ </div>
+ <p class="hint">Vírgula separa grupos (D4M, FC mostra os dois). Um termo com hífen exclui (FC, -teste). Maiúsculas e acentos não importam.</p>
+ <nav class="tabs" role="tablist" id="tabs"></nav>
+</header>
+<main id="main"></main>
+<footer id="foot"></footer>
+<script>
+{
+const $ = (id) => document.getElementById(id);
+const nf = new Intl.NumberFormat('pt-BR'), cf = new Intl.NumberFormat('pt-BR', {notation:'compact'});
+const pf = (v) => nf.format(v) + '%';
+const MES = ['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];
+const fm = (m) => MES[+m.slice(5, 7) - 1] + '/' + m.slice(2, 4);
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const nz = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+const r1 = (a, b) => b ? Math.round(a / b * 1000) / 10 : 0;
+const TABS = [['geral','Visão geral'],['fluxos','Fluxos'],['emails','E-mails'],['saude','Saúde da base']];
+let ALL = [], STATUS = null;
+const S = {q:'', de:'', ate:'', tab:'geral', sel:new Set(), sort:{fluxos:['processados',-1], emails:['processados',-1]}};
+
+function agg(rows) {
+  const s = {processados:0, entregues:0, abertos:0, cliques:0, hard:0, soft:0, descartados:0, descad:0, spam:0};
+  rows.forEach((r) => { s.processados += r.count_processed; s.entregues += r.email_delivered_count; s.abertos += r.email_opened_unique_count; s.cliques += r.email_clicked_unique_count; s.hard += r.email_hard_bounced_unique_count; s.soft += r.email_soft_bounced_unique_count; s.descartados += r.email_dropped_count; s.descad += r.email_unsubscribed_count; s.spam += r.email_spam_reported_count; });
+  s.entrega = r1(s.entregues, s.processados); s.hardp = r1(s.hard, s.processados); s.softp = r1(s.soft, s.processados); s.descp = r1(s.descartados, s.processados);
+  s.abertura = r1(s.abertos, s.entregues); s.clique = r1(s.cliques, s.entregues); s.descadp = r1(s.descad, s.entregues);
+  return s;
+}
+function group(rows, key) {
+  const g = new Map();
+  rows.forEach((r) => { const k = key(r); (g.get(k) || g.set(k, []).get(k)).push(r); });
+  return g;
+}
+function filtro(ignorarFluxos) {
+  const t = nz(S.q).split(/[,;]/).map((x) => x.trim()).filter(Boolean);
+  const inc = t.filter((x) => x[0] !== '-'), exc = t.filter((x) => x[0] === '-').map((x) => x.slice(1).trim()).filter(Boolean);
+  return ALL.filter((r) => {
+    const n = nz(r.workflow_name);
+    if (inc.length && !inc.some((x) => n.includes(x))) return false;
+    if (exc.some((x) => n.includes(x))) return false;
+    if (S.de && r.mes < S.de) return false;
+    if (S.ate && r.mes > S.ate) return false;
+    if (!ignorarFluxos && S.sel.size && !S.sel.has(r.workflow_name)) return false;
+    return true;
+  });
+}
+const cls = (v, ruim, bom, inv) => inv ? (v > ruim ? 'bad' : v <= bom ? 'ok' : 'wa') : (v < ruim ? 'bad' : v >= bom ? 'ok' : 'wa');
+const kEntrega = (v) => cls(v, 90, 95), kHard = (v) => cls(v, 5, 2, true);
+
+function ordenar(rows, chave, dir) {
+  return rows.slice().sort((a, b) => typeof a[chave] === 'string' ? dir * a[chave].localeCompare(b[chave], 'pt-BR') : dir * (a[chave] - b[chave]));
+}
+function tabela(id, cols, rows) {
+  const [k, d] = S.sort[id];
+  const head = cols.map((c) => `<th class="${c.t ? 't' : ''} ${c.k === k ? 'on' : ''}" data-k="${c.k}" data-t="${id}">${esc(c.h)}${c.k === k ? (d < 0 ? ' ▼' : ' ▲') : ''}</th>`).join('');
+  const body = ordenar(rows, k, d).map((r) => '<tr>' + cols.map((c) => { const v = c.f(r); return `<td class="${c.t ? 't ' : ''}${c.c ? c.c(r) : ''}">${c.raw ? v : esc(v)}</td>`; }).join('') + '</tr>').join('');
+  return `<div class="sc"><table><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table></div>`;
+}
+const barra = (r) => `<div class="sb" role="img" aria-label="${esc(pf(r.entrega) + ' entregue, ' + pf(r.hardp) + ' hard, ' + pf(r.softp) + ' soft')}"><div style="width:${r.entrega}%;background:var(--green)"></div><div style="width:${r.hardp}%;background:var(--red)"></div><div style="width:${r.softp}%;background:var(--amber)"></div><div style="width:${r.descp}%;background:var(--grey)"></div></div>`;
+const LEG = '<div class="leg"><span><i style="background:var(--green)"></i>Entregue</span><span><i style="background:var(--red)"></i>Hard bounce</span><span><i style="background:var(--amber)"></i>Soft bounce</span><span><i style="background:var(--grey)"></i>Descartado pelo RD</span></div>';
+
+function porFluxo(rows) {
+  return [...group(rows, (r) => r.workflow_name)].map(([nome, rs]) => Object.assign(agg(rs), {fluxo:nome, emails:new Set(rs.map((r) => r.email_name)).size, meses:new Set(rs.map((r) => r.mes)).size}));
+}
+function porEmail(rows) {
+  return [...group(rows, (r) => r.workflow_name + '\u0001' + r.email_name)].map(([k, rs]) => Object.assign(agg(rs), {fluxo:rs[0].workflow_name, email:rs[0].email_name}));
+}
+function serie(rows) {
+  const g = group(rows, (r) => r.mes);
+  return [...g].map(([m, rs]) => Object.assign(agg(rs), {mes:m})).sort((a, b) => a.mes.localeCompare(b.mes));
+}
+
+function grafico(el, ser, linhas, rotuloBarra) {
+  const W = el.clientWidth || 700, H = 270, m = {t:10, r:40, b:28, l:46};
+  if (!ser.length) { el.innerHTML = '<div class="empty">Nenhum envio no filtro atual.</div>'; return; }
+  const ms = []; for (let y = +ser[0].mes.slice(0, 4), mo = +ser[0].mes.slice(5); ; ) { const k = y + '-' + String(mo).padStart(2, '0'); ms.push(k); if (k >= ser[ser.length - 1].mes) break; if (++mo > 12) { mo = 1; y++; } }
+  const bw = (W - m.l - m.r) / ms.length, X = (i) => m.l + i * bw;
+  const mx = Math.max(1, ...ser.map((d) => d.processados)), niceMx = Math.pow(10, Math.floor(Math.log10(mx))) * Math.ceil(mx / Math.pow(10, Math.floor(Math.log10(mx))));
+  const Y1 = (v) => H - m.b - v / niceMx * (H - m.t - m.b), Y2 = (v) => H - m.b - v / 100 * (H - m.t - m.b);
+  const by = new Map(ser.map((d) => [d.mes, d]));
+  let s = `<svg viewBox="0 0 ${W} ${H}" height="${H}" role="img" aria-label="Evolução mensal">`;
+  for (let i = 0; i <= 4; i++) { const v = niceMx / 4 * i; s += `<line x1="${m.l}" x2="${W - m.r}" y1="${Y1(v)}" y2="${Y1(v)}" stroke="var(--line)"/><text x="${m.l - 6}" y="${Y1(v) + 4}" text-anchor="end" font-size="11" fill="var(--mut)">${cf.format(v)}</text><text x="${W - m.r + 6}" y="${Y2(25 * i) + 4}" font-size="11" fill="var(--mut)">${25 * i}%</text>`; }
+  const passo = Math.ceil(ms.length / Math.max(1, Math.floor((W - m.l - m.r) / 50)));
+  ms.forEach((k, i) => { const d = by.get(k); if (d) s += `<rect x="${X(i) + bw * .18}" y="${Y1(d.processados)}" width="${bw * .64}" height="${H - m.b - Y1(d.processados)}" rx="3" fill="var(--grey)" opacity=".55"/>`; if (i % passo === 0) s += `<text x="${X(i) + bw / 2}" y="${H - 8}" text-anchor="middle" font-size="11" fill="var(--mut)">${fm(k)}</text>`; });
+  linhas.forEach(([campo, cor]) => {
+    let p = '', pen = false;
+    ms.forEach((k, i) => { const d = by.get(k); if (!d || d.processados < 50) { pen = false; return; } p += (pen ? 'L' : 'M') + (X(i) + bw / 2) + ' ' + Y2(d[campo]); pen = true; });
+    s += `<path d="${p}" fill="none" stroke="${cor}" stroke-width="2.2"/>` + ms.map((k, i) => { const d = by.get(k); return d && d.processados >= 50 ? `<circle cx="${X(i) + bw / 2}" cy="${Y2(d[campo])}" r="3.2" fill="${cor}"/>` : ''; }).join('');
+  });
+  s += `<rect id="hov" x="${m.l}" y="${m.t}" width="${W - m.l - m.r}" height="${H - m.t - m.b}" fill="transparent"/></svg><div class="tip" hidden></div>`;
+  el.innerHTML = s;
+  const tip = el.querySelector('.tip');
+  el.querySelector('#hov').addEventListener('pointermove', (ev) => {
+    const i = Math.min(ms.length - 1, Math.max(0, Math.floor((ev.offsetX - m.l) / bw)));
+    const d = by.get(ms[i]); if (!d) { tip.hidden = true; return; }
+    tip.textContent = fm(ms[i]) + ': ' + nf.format(d.processados) + ' processados, entrega ' + pf(d.entrega) + ', hard ' + pf(d.hardp) + ', abertura ' + pf(d.abertura);
+    tip.hidden = false; const x = ev.clientX - el.getBoundingClientRect().left;
+    tip.style.left = Math.max(0, Math.min(x + 10, W - tip.offsetWidth)) + 'px'; tip.style.top = '0px';
+  });
+  el.querySelector('#hov').addEventListener('pointerleave', () => { tip.hidden = true; });
+}
+
+function kpis(t) {
+  const k = (l, v, sub, c) => `<div class="k"><div class="kl">${l}</div><div class="kn ${c || ''}">${v}</div><div class="ks">${sub}</div></div>`;
+  return `<section class="kpis">${k('E-mails processados', nf.format(t.processados), 'No período e filtro')}${k('Taxa de entrega', pf(t.entrega), 'Sobre processados. Ideal acima de 95%', kEntrega(t.entrega))}${k('Hard bounce', pf(t.hardp), 'Sobre processados. Ideal abaixo de 2%', kHard(t.hardp))}${k('Abertura única', pf(t.abertura), 'Sobre entregues')}${k('Clique único', pf(t.clique), 'Sobre entregues')}${k('Descadastro', pf(t.descadp), 'Sobre entregues')}</section>`;
+}
+const COLS_FLUXO = [
+  {k:'fluxo', h:'Fluxo', t:1, f:(r) => r.fluxo}, {k:'emails', h:'E-mails', f:(r) => nf.format(r.emails)}, {k:'processados', h:'Processados', f:(r) => nf.format(r.processados)},
+  {k:'entrega', h:'Entrega', f:(r) => pf(r.entrega), c:(r) => kEntrega(r.entrega)}, {k:'hardp', h:'Hard bounce', f:(r) => pf(r.hardp), c:(r) => kHard(r.hardp)},
+  {k:'abertura', h:'Abertura', f:(r) => pf(r.abertura)}, {k:'clique', h:'Clique', f:(r) => pf(r.clique)}, {k:'descadp', h:'Descadastro', f:(r) => pf(r.descadp)},
+  {k:'entrega', h:'Destino dos envios', raw:1, f:barra}
+];
+const COLS_EMAIL = [
+  {k:'fluxo', h:'Fluxo', t:1, f:(r) => r.fluxo}, {k:'email', h:'E-mail', t:1, f:(r) => r.email}, {k:'processados', h:'Processados', f:(r) => nf.format(r.processados)},
+  {k:'entrega', h:'Entrega', f:(r) => pf(r.entrega), c:(r) => kEntrega(r.entrega)}, {k:'hardp', h:'Hard bounce', f:(r) => pf(r.hardp), c:(r) => kHard(r.hardp)},
+  {k:'abertura', h:'Abertura', f:(r) => pf(r.abertura)}, {k:'clique', h:'Clique', f:(r) => pf(r.clique)}, {k:'descad', h:'Descadastros', f:(r) => nf.format(r.descad)}
+];
+
+function render() {
+  const rows = filtro(false), t = agg(rows), ser = serie(rows), fl = porFluxo(rows);
+  $('ctx').innerHTML = [S.q && `<span class="pill">Nome contém: ${esc(S.q)} <button data-x="q" aria-label="Remover">×</button></span>`,
+    (S.de || S.ate) && `<span class="pill">${S.de ? fm(S.de) : 'início'} a ${S.ate ? fm(S.ate) : 'hoje'} <button data-x="per" aria-label="Remover">×</button></span>`,
+    S.sel.size && `<span class="pill">${S.sel.size} fluxos marcados <button data-x="sel" aria-label="Remover">×</button></span>`,
+    `<span class="pill">${fl.length} fluxos, ${nf.format(t.processados)} envios</span>`].filter(Boolean).join('');
+  $('tabs').innerHTML = TABS.map(([k, n]) => `<button class="tab" role="tab" data-tab="${k}" aria-selected="${S.tab === k}">${n}</button>`).join('');
+  let h = '';
+  if (!rows.length) h = '<div class="card empty">Nenhum fluxo corresponde ao filtro. Tente outro termo ou limpe os filtros.</div>';
+  else if (S.tab === 'geral') {
+    const alerta = fl.filter((f) => f.processados >= 100 && (f.hardp > 5 || f.entrega < 90)).sort((a, b) => b.hard - a.hard).slice(0, 8);
+    h = kpis(t) + `<section class="card"><h2>Evolução mês a mês</h2><p class="mut sm">Linhas só aparecem em meses com pelo menos 50 envios, para um e-mail isolado não distorcer as taxas.</p><div class="leg"><span><i style="background:var(--grey)"></i>Processados</span><span><i style="background:var(--green)"></i>Entrega</span><span><i style="background:var(--red)"></i>Hard bounce</span><span><i style="background:var(--blue)"></i>Abertura</span></div><div class="fig" id="g1"></div></section>
+    <div class="grid2"><section class="card"><h2>Fluxos que pedem atenção</h2><p class="mut sm">Mais de 100 envios, com hard bounce acima de 5% ou entrega abaixo de 90%.</p><div class="al">${alerta.length ? alerta.map((f) => `<div class="r"><b>${esc(f.fluxo)}</b><span>${pf(f.hardp)} hard · ${nf.format(f.hard)} endereços</span></div>`).join('') : '<p class="mut">Nenhum fluxo fora dos limites.</p>'}</div></section>
+    <section class="card"><h2>Mês a mês</h2><div class="sc"><table><thead><tr><th class="t">Mês</th><th>Processados</th><th>Entrega</th><th>Hard</th><th>Abertura</th><th>Clique</th></tr></thead><tbody>${ser.slice().reverse().map((d) => `<tr><td class="t">${fm(d.mes)}</td><td>${nf.format(d.processados)}</td><td class="${kEntrega(d.entrega)}">${pf(d.entrega)}</td><td class="${kHard(d.hardp)}">${pf(d.hardp)}</td><td>${pf(d.abertura)}</td><td>${pf(d.clique)}</td></tr>`).join('')}</tbody></table></div></section></div>`;
+  } else if (S.tab === 'fluxos') h = `<section class="card"><h2>Comparativo entre fluxos</h2><p class="mut sm">Clique no título de uma coluna para ordenar. Entrega e hard bounce sobre processados, o restante sobre entregues.</p>${LEG}${tabela('fluxos', COLS_FLUXO, fl)}</section>`;
+  else if (S.tab === 'emails') h = `<section class="card"><h2>Cada e-mail dentro dos fluxos</h2><p class="mut sm">Somado no período escolhido.</p>${tabela('emails', COLS_EMAIL, porEmail(rows))}</section>`;
+  else h = kpis(t) + `<div class="grid2"><section class="card"><h2>Hard bounce e entrega por mês</h2><p class="mut sm">Hard bounce é endereço que não existe. Acima de 2% já prejudica a reputação do domínio e a entrega de todos os fluxos.</p><div class="fig" id="g2"></div></section>
+  <section class="card"><h2>Endereços inválidos por fluxo</h2><p class="mut sm">Quantidade de hard bounces no período. Limpar essas listas é o ganho mais rápido.</p>${LEG}<div class="al">${fl.slice().sort((a, b) => b.hard - a.hard).slice(0, 12).map((f) => `<div style="display:grid;gap:4px"><div class="r"><b>${esc(f.fluxo)}</b><span style="color:var(--ink)">${nf.format(f.hard)} de ${nf.format(f.processados)}</span></div>${barra(f)}</div>`).join('')}</div></section></div>`;
+  $('main').innerHTML = h;
+  if ($('g1')) grafico($('g1'), ser, [['entrega', 'var(--green)'], ['hardp', 'var(--red)'], ['abertura', 'var(--blue)']]);
+  if ($('g2')) grafico($('g2'), ser, [['entrega', 'var(--green)'], ['hardp', 'var(--red)'], ['softp', 'var(--amber)']]);
+  const nomes = [...new Set(filtro(true).map((r) => r.workflow_name))].sort((a, b) => a.localeCompare(b, 'pt-BR'));
+  $('msb').textContent = S.sel.size ? 'Fluxos: ' + S.sel.size + ' marcados' : 'Fluxos: todos';
+  if (!$('ms').open || !$('pop').children.length) $('pop').innerHTML = '<div><button class="lnk" data-m="todos">Marcar todos</button><button class="lnk" data-m="nenhum">Desmarcar</button></div>' + nomes.map((n) => `<label><input type="checkbox" data-f="${esc(n)}" ${S.sel.has(n) ? 'checked' : ''}> ${esc(n)}</label>`).join('');
+  const meses = [...new Set(ALL.map((r) => r.mes))].sort();
+  for (const [id, rot, v] of [['de', 'Início', S.de], ['ate', 'Hoje', S.ate]]) { const el = $(id); el.innerHTML = `<option value="">${rot}</option>` + meses.map((m) => `<option value="${m}">${fm(m)}</option>`).join(''); el.value = v; }
+  const p = new URLSearchParams(); if (S.q) p.set('q', S.q); if (S.de) p.set('de', S.de); if (S.ate) p.set('ate', S.ate); if (S.tab !== 'geral') p.set('aba', S.tab);
+  history.replaceState(null, '', p.toString() ? '#' + p : location.pathname);
+}
+const sync = () => { render(); };
+let timer;
+$('q').addEventListener('input', (e) => { clearTimeout(timer); timer = setTimeout(() => { S.q = e.target.value; S.sel = new Set(); $('pop').innerHTML = ''; sync(); }, 250); });
+$('de').addEventListener('change', (e) => { S.de = e.target.value; $('pop').innerHTML = ''; sync(); });
+$('ate').addEventListener('change', (e) => { S.ate = e.target.value; $('pop').innerHTML = ''; sync(); });
+$('limpar').addEventListener('click', () => { S.q = S.de = S.ate = ''; S.sel = new Set(); $('q').value = ''; $('pop').innerHTML = ''; sync(); });
+document.addEventListener('click', (e) => {
+  const t = e.target;
+  if (t.dataset.tab) { S.tab = t.dataset.tab; sync(); }
+  else if (t.dataset.x) { if (t.dataset.x === 'q') { S.q = ''; $('q').value = ''; } else if (t.dataset.x === 'per') S.de = S.ate = ''; else S.sel = new Set(); $('pop').innerHTML = ''; sync(); }
+  else if (t.dataset.k) { const s = S.sort[t.dataset.t], k = t.dataset.k; S.sort[t.dataset.t] = [k, s[0] === k ? -s[1] : (k === 'fluxo' || k === 'email' ? 1 : -1)]; sync(); }
+  else if (t.dataset.m) { S.sel = new Set(t.dataset.m === 'todos' ? [...document.querySelectorAll('#pop [data-f]')].map((c) => c.dataset.f) : []); $('pop').innerHTML = ''; sync(); $('ms').open = true; }
+  else if (!$('ms').contains(t)) $('ms').open = false;
+});
+$('pop').addEventListener('change', (e) => { const n = e.target.dataset.f; if (n === undefined) return; e.target.checked ? S.sel.add(n) : S.sel.delete(n); const open = $('ms').open; render(); $('ms').open = open; });
+let rz; new ResizeObserver(() => { clearTimeout(rz); rz = setTimeout(() => { if ($('g1') || $('g2')) render(); }, 200); }).observe($('main'));
+
+(async () => {
+  try {
+    const [d, st] = await Promise.all([fetch('data/fluxos_mensal.json', {cache:'no-cache'}).then((r) => r.json()), fetch('data/status.json', {cache:'no-cache'}).then((r) => r.json()).catch(() => null)]);
+    ALL = d; STATUS = st;
+  } catch (e) { $('main').innerHTML = '<div class="card empty">Não foi possível carregar os dados dos fluxos.</div>'; return; }
+  const p = new URLSearchParams(location.hash.slice(1)); S.q = p.get('q') || ''; S.de = p.get('de') || ''; S.ate = p.get('ate') || ''; S.tab = TABS.some(([k]) => k === p.get('aba')) ? p.get('aba') : 'geral'; $('q').value = S.q;
+  const em = STATUS && STATUS.em ? new Date(STATUS.em) : null, velho = em && (Date.now() - em) > 6 * 3600e3;
+  $('fresh').innerHTML = em ? `<span class="dot ${STATUS.ok && !velho ? '' : 'w'}"></span>Atualizado em ${em.toLocaleString('pt-BR', {dateStyle:'short', timeStyle:'short'})}${STATUS.ok ? '' : ' (a última tentativa falhou)'}` : '';
+  $('foot').textContent = 'Fonte: API do RD Station Marketing, estatísticas de e-mails de automação, atualizadas de hora em hora. A API só devolve fluxos que enviaram e-mail no mês, então fluxos pausados ou sem envio não aparecem. Os limites de entrega e hard bounce são referências usuais de mercado.';
+  render();
+})();
+}
+</script>
+</body>
+</html>
