@@ -1,0 +1,127 @@
+<meta name="dash-one-writer">
+<meta name="dash-form" content="dashboard">
+<style>
+.fx{display:grid;gap:var(--cds-gap-lg)}
+.fx h1{font-family:var(--font-anthropic-serif);font-weight:400;font-size:clamp(28px,4vw,40px);line-height:1.1;margin:0}
+.fx .lede{color:var(--color-fg-muted);max-width:70ch;margin:6px 0 0}
+.fx .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:var(--cds-gap-md)}
+.fx .card{background:var(--color-panel);border:1px solid var(--color-border-line);border-radius:var(--cds-radius);padding:var(--cds-pad-lg);min-width:0}
+.fx .k-l{font-size:var(--cds-font-size-caption);color:var(--color-fg-muted)}
+.fx .k-v{font-family:var(--font-anthropic-serif);font-size:32px;line-height:1.1;font-variant-numeric:tabular-nums;margin-top:4px}
+.fx .k-v.bad{color:var(--color-bad)}
+.fx .k-n{font-size:var(--cds-font-size-caption);color:var(--color-fg-muted);margin-top:4px}
+.fx h2{font-size:var(--cds-font-size-heading);font-weight:var(--cds-font-weight-medium);margin:0 0 4px}
+.fx .sub{font-size:var(--cds-font-size-caption);color:var(--color-fg-muted);margin:0 0 var(--cds-gap-md)}
+.fx .legend{display:flex;flex-wrap:wrap;gap:12px;font-size:var(--cds-font-size-caption);color:var(--color-fg-muted);margin-bottom:10px}
+.fx .legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+.fx .row{display:grid;grid-template-columns:minmax(0,1fr);gap:4px;padding:8px 0;border-top:1px solid var(--color-border-line)}
+.fx .row-h{display:flex;justify-content:space-between;gap:12px;font-size:14px}
+.fx .row-h span:last-child{white-space:nowrap;color:var(--color-fg-muted);font-variant-numeric:tabular-nums}
+.fx .bar{display:flex;height:14px;border-radius:3px;overflow:hidden;background:var(--cds-chart-grid)}
+.fx .bar div{height:100%}
+.fx .grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:var(--cds-gap-lg)}
+.fx .eng{display:grid;grid-template-columns:minmax(0,1fr) 64px 64px;gap:8px;align-items:center;font-size:14px;padding:6px 0;border-top:1px solid var(--color-border-line)}
+.fx .eng .nm{overflow-wrap:anywhere}
+.fx .eng .v{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.fx .eng.h{color:var(--color-fg-muted);font-size:var(--cds-font-size-caption);border-top:0}
+.fx .scroll{overflow-x:auto}
+.fx table{border-collapse:collapse;width:100%;font-size:13px;font-variant-numeric:tabular-nums}
+.fx th,.fx td{padding:6px 8px;border-top:1px solid var(--color-border-line);text-align:right;white-space:nowrap}
+.fx th{color:var(--color-fg-muted);font-weight:var(--cds-font-weight-medium)}
+.fx th:first-child,.fx td:first-child,.fx th:nth-child(2),.fx td:nth-child(2){text-align:left;white-space:normal;min-width:160px}
+.fx .err{color:var(--color-bad);font-size:14px}
+</style>
+<div class="fx">
+<header id="topo">
+<h1>Fluxos de automação · RD Station Marketing</h1>
+<p class="lede">De 01/06 a 01/12/2026, <b data-draw="hardpct" data-source="totais" data-field="hard_pct" data-row="0">—</b> dos e-mails processados voltaram como hard bounce, e só <b data-draw="abpct" data-source="totais" data-field="abertura_pct" data-row="0">—</b> dos entregues foram abertos. A saúde da base pesa mais que o conteúdo dos e-mails.</p>
+</header>
+
+<section class="kpis" id="indicadores">
+<div class="card"><div class="k-l">E-mails processados</div><div class="k-v" data-draw="k" data-k="processados" data-source="totais" data-field="processados" data-row="0">—</div><div class="k-n">6 meses, todos os fluxos</div></div>
+<div class="card"><div class="k-l">Taxa de entrega</div><div class="k-v" data-draw="k" data-k="entrega_pct" data-source="totais" data-field="entrega_pct" data-row="0">—</div><div class="k-n">Referência de mercado: acima de 95%</div></div>
+<div class="card"><div class="k-l">Hard bounce</div><div class="k-v bad" data-draw="k" data-k="hard_pct" data-source="totais" data-field="hard_pct" data-row="0">—</div><div class="k-n">Endereços inexistentes. Ideal: abaixo de 2%</div></div>
+<div class="card"><div class="k-l">Abertura única</div><div class="k-v" data-draw="k" data-k="abertura_pct" data-source="totais" data-field="abertura_pct" data-row="0">—</div><div class="k-n">Sobre entregues</div></div>
+<div class="card"><div class="k-l">Clique único</div><div class="k-v" data-draw="k" data-k="clique_pct" data-source="totais" data-field="clique_pct" data-row="0">—</div><div class="k-n">Sobre entregues</div></div>
+</section>
+
+<section class="card" id="saude">
+<h2>Onde cada fluxo perde e-mails antes da caixa de entrada</h2>
+<p class="sub">Destino dos e-mails processados, por fluxo, ordenado pelo volume</p>
+<div class="legend"><span><i style="background:var(--color-ok)"></i>Entregue</span><span><i style="background:var(--color-bad)"></i>Hard bounce</span><span><i style="background:var(--color-warn)"></i>Soft bounce</span><span><i style="background:var(--cds-chart-muted)"></i>Descartado pelo RD</span></div>
+<div data-draw="saude" data-source="por_fluxo"></div>
+</section>
+
+<section class="card" id="engajamento">
+<h2>Engajamento de quem recebeu</h2>
+<p class="sub">Abertura e clique únicos sobre os e-mails entregues, por fluxo</p>
+<div class="eng h"><span>Fluxo</span><span class="v">Abertura</span><span class="v">Clique</span></div>
+<div data-draw="eng" data-source="por_fluxo"></div>
+</section>
+
+<section class="card" id="emails">
+<h2>Cada e-mail dos fluxos</h2>
+<p class="sub">Taxas sobre entregues; hard bounce sobre processados</p>
+<div class="scroll"><table data-source="emails" data-row-key="workflow_name,email_name">
+<thead><tr><th data-field="workflow_name">Fluxo</th><th data-field="email_name">E-mail</th><th data-field="count_processed">Processados</th><th data-field="email_delivered_count">Entregues</th><th data-field="email_hard_bounced_unique_count">Hard bounce</th><th data-field="email_opened_unique_count">Aberturas</th><th data-field="email_clicked_unique_count">Cliques</th><th data-field="email_unsubscribed_count">Descadastros</th></tr></thead>
+<tbody data-draw="tabela"></tbody></table></div>
+</section>
+</div>
+<script>
+{
+const N = (v) => +v || 0;
+const rate = (a, b) => b ? Math.round(a / b * 1000) / 10 : 0;
+const sum = (rows) => {
+  const s = {processados:0,entregues:0,abertos:0,cliques:0,hard:0,soft:0,descartados:0,descadastros:0};
+  rows.forEach(r => { s.processados+=N(r.count_processed); s.entregues+=N(r.email_delivered_count); s.abertos+=N(r.email_opened_unique_count); s.cliques+=N(r.email_clicked_unique_count); s.hard+=N(r.email_hard_bounced_unique_count); s.soft+=N(r.email_soft_bounced_unique_count); s.descartados+=N(r.email_dropped_count); s.descadastros+=N(r.email_unsubscribed_count); });
+  s.entrega_pct=rate(s.entregues,s.processados); s.hard_pct=rate(s.hard,s.processados); s.abertura_pct=rate(s.abertos,s.entregues); s.clique_pct=rate(s.cliques,s.entregues);
+  return s;
+};
+dash.calc('totais', {inputs:['emails'], title:'Totais de todos os fluxos', description:'Soma dos e-mails de todos os fluxos; entrega e hard bounce sobre processados, abertura e clique sobre entregues.', fn:(emails) => [Object.assign({fluxo:'Total'}, ((rows)=>{const N=(v)=>+v||0,rate=(a,b)=>b?Math.round(a/b*1000)/10:0,s={processados:0,entregues:0,abertos:0,cliques:0,hard:0};rows.forEach(r=>{s.processados+=N(r.count_processed);s.entregues+=N(r.email_delivered_count);s.abertos+=N(r.email_opened_unique_count);s.cliques+=N(r.email_clicked_unique_count);s.hard+=N(r.email_hard_bounced_unique_count);});s.entrega_pct=rate(s.entregues,s.processados);s.hard_pct=rate(s.hard,s.processados);s.abertura_pct=rate(s.abertos,s.entregues);s.clique_pct=rate(s.cliques,s.entregues);return s;})(emails))]});
+dash.calc('por_fluxo', {inputs:['emails'], title:'Totais por fluxo', description:'E-mails somados por fluxo; entrega e bounces sobre processados, abertura e clique sobre entregues.', fn:(emails) => {
+  const N=(v)=>+v||0, rate=(a,b)=>b?Math.round(a/b*1000)/10:0, g={};
+  emails.forEach(r => { const k=r.workflow_name.trim(); const s=g[k]||(g[k]={fluxo:k,processados:0,entregues:0,abertos:0,cliques:0,hard:0,soft:0,descartados:0}); s.processados+=N(r.count_processed); s.entregues+=N(r.email_delivered_count); s.abertos+=N(r.email_opened_unique_count); s.cliques+=N(r.email_clicked_unique_count); s.hard+=N(r.email_hard_bounced_unique_count); s.soft+=N(r.email_soft_bounced_unique_count); s.descartados+=N(r.email_dropped_count); });
+  return Object.values(g).map(s => Object.assign(s,{entrega_pct:rate(s.entregues,s.processados),hard_pct:rate(s.hard,s.processados),soft_pct:rate(s.soft,s.processados),desc_pct:rate(s.descartados,s.processados),abertura_pct:rate(s.abertos,s.entregues),clique_pct:rate(s.cliques,s.entregues)})).sort((a,b)=>b.processados-a.processados);
+}});
+const nf = new Intl.NumberFormat('pt-BR');
+const pf = (v) => nf.format(v) + '%';
+const enc = (s) => encodeURIComponent(s);
+const one = (el) => { const t = dash.data('totais'); if (t.status !== 'ok' || !t.data.length) { el.textContent = t.status === 'error' ? 'erro' : '—'; return null; } return t.data[0]; };
+dash.draw('hardpct', el => { const r = one(el); if (r) el.textContent = pf(r.hard_pct); });
+dash.draw('abpct', el => { const r = one(el); if (r) el.textContent = pf(r.abertura_pct); });
+dash.draw('k', el => { const r = one(el); if (!r) return; const k = el.dataset.k; el.textContent = k === 'processados' ? nf.format(r[k]) : pf(r[k]); });
+const flows = (el) => { const f = dash.data('por_fluxo'); if (f.status !== 'ok') { el.replaceChildren(); const p = document.createElement('p'); p.className = f.status === 'error' ? 'err' : ''; p.textContent = f.status === 'error' ? 'Não foi possível carregar os dados dos fluxos.' : '—'; el.append(p); return null; } return f.data; };
+const span = (txt, field, fluxo, cls) => { const s = document.createElement('span'); s.textContent = txt; s.dataset.source = 'por_fluxo'; s.dataset.field = field; s.dataset.where = 'fluxo=' + enc(fluxo); if (cls) s.className = cls; return s; };
+dash.draw('saude', el => {
+  const rows = flows(el); if (!rows) return; el.replaceChildren();
+  rows.forEach(r => {
+    const row = document.createElement('div'); row.className = 'row';
+    const h = document.createElement('div'); h.className = 'row-h';
+    const n = document.createElement('span'); n.textContent = r.fluxo + ' · ' + nf.format(r.processados) + ' processados';
+    const v = document.createElement('span'); v.append(span(pf(r.entrega_pct), 'entrega_pct', r.fluxo), document.createTextNode(' entregue · '), span(pf(r.hard_pct), 'hard_pct', r.fluxo), document.createTextNode(' hard'));
+    h.append(n, v);
+    const bar = document.createElement('div'); bar.className = 'bar'; bar.setAttribute('role','img'); bar.setAttribute('aria-label', r.fluxo + ': ' + r.entrega_pct + '% entregue, ' + r.hard_pct + '% hard bounce');
+    [[r.entrega_pct,'var(--color-ok)'],[r.hard_pct,'var(--color-bad)'],[r.soft_pct,'var(--color-warn)'],[r.desc_pct,'var(--cds-chart-muted)']].forEach(([p,c]) => { const d = document.createElement('div'); d.style.width = p + '%'; d.style.background = c; bar.append(d); });
+    row.append(h, bar); el.append(row);
+  });
+});
+dash.draw('eng', el => {
+  const rows = flows(el); if (!rows) return; el.replaceChildren();
+  rows.slice().sort((a,b)=>b.abertura_pct-a.abertura_pct).forEach(r => {
+    const row = document.createElement('div'); row.className = 'eng';
+    const n = document.createElement('span'); n.className = 'nm'; n.textContent = r.fluxo;
+    row.append(n, span(pf(r.abertura_pct), 'abertura_pct', r.fluxo, 'v'), span(pf(r.clique_pct), 'clique_pct', r.fluxo, 'v'));
+    el.append(row);
+  });
+});
+dash.draw('tabela', el => {
+  const e = dash.data('emails'); el.replaceChildren();
+  if (e.status !== 'ok') { const tr = el.insertRow(); const td = tr.insertCell(); td.colSpan = 8; td.textContent = e.status === 'error' ? 'Não foi possível carregar os e-mails.' : '—'; return; }
+  e.data.slice().sort((a,b)=>N(b.count_processed)-N(a.count_processed)).forEach(r => {
+    const tr = el.insertRow();
+    [r.workflow_name, r.email_name].forEach(t => tr.insertCell().textContent = t);
+    ['count_processed','email_delivered_count','email_hard_bounced_unique_count','email_opened_unique_count','email_clicked_unique_count','email_unsubscribed_count'].forEach(f => tr.insertCell().textContent = nf.format(N(r[f])));
+  });
+});
+}
+</script>

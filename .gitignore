@@ -1,0 +1,6 @@
+# Nunca versionar credenciais
+.env
+*.token
+tok.json
+token*.json
+__pycache__/
