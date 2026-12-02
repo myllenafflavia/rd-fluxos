@@ -1,6 +1,6 @@
 {
  "ok": true,
- "em": "2026-12-02T19:57:43.719Z",
+ "em": "2026-12-02T20:01:43.884Z",
  "linhas": 57,
  "fluxos": 10,
  "desde": "2026-09",
@@ -8,7 +8,7 @@
  "automacoes": {
   "total": 126,
   "ativas": 84,
-  "com_detalhe": 0,
-  "buscadas_agora": 0
+  "com_detalhe": 12,
+  "buscadas_agora": 12
  }
 }

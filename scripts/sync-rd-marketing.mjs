@@ -87,7 +87,7 @@ try {
       criado_em: w.created_at, atualizado_em: w.updated_at, acoes: ant.acoes || null, acoes_em: ant.acoes_em || null, acoes_versao: ant.acoes_versao || null };
   });
   const fila = aut.filter((a) => !a.acoes || a.acoes_versao !== a.atualizado_em)
-    .sort((a, b) => (a.status === 'enabled' ? 0 : 1) - (b.status === 'enabled' ? 0 : 1) || (a.acoes ? 1 : 0) - (b.acoes ? 1 : 0));
+    .sort((a, b) => (/sms|wpp|whats|zap|disparo|televend/i.test(a.nome) ? 0 : 1) - (/sms|wpp|whats|zap|disparo|televend/i.test(b.nome) ? 0 : 1) || (a.status === 'enabled' ? 0 : 1) - (b.status === 'enabled' ? 0 : 1) || (a.acoes ? 1 : 0) - (b.acoes ? 1 : 0));
   let buscadas = 0;
   for (const a of fila.slice(0, MAX_DET)) {
     try {
