@@ -79,6 +79,7 @@ td.bad{color:var(--red);font-weight:700}td.ok{color:var(--green);font-weight:700
 .al b{overflow-wrap:anywhere}.al span{white-space:nowrap;color:var(--red);font-weight:800}
 .empty{padding:28px;text-align:center;color:var(--mut)}
 footer{padding:0 max(3vw,14px) 30px;color:var(--mut);font-size:12.5px;max-width:1500px;margin:0 auto}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}.seg button{background:var(--panel);border:0;padding:8px 14px;font-weight:700;color:var(--mut)}.seg button[aria-pressed=true]{background:var(--soft);color:var(--blue2)}.note{background:var(--soft);border-radius:10px;padding:10px 12px;font-size:13.5px;margin:8px 0}
 </style>
 </head>
 <body>
@@ -110,9 +111,9 @@ const fm = (m) => MES[+m.slice(5, 7) - 1] + '/' + m.slice(2, 4);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const nz = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 const r1 = (a, b) => b ? Math.round(a / b * 1000) / 10 : 0;
-const TABS = [['geral','Visão geral'],['fluxos','Fluxos'],['emails','E-mails'],['saude','Saúde da base']];
-let ALL = [], STATUS = null;
-const S = {q:'', de:'', ate:'', tab:'geral', sel:new Set(), sort:{fluxos:['processados',-1], emails:['processados',-1]}};
+const TABS = [['geral','Visão geral'],['fluxos','Fluxos'],['emails','E-mails'],['saude','Saúde da base'],['auto','Automações'],['canais','SMS e WhatsApp']];
+let ALL = [], AUT = [], STATUS = null;
+const S = {q:'', de:'', ate:'', st:'', tab:'geral', sel:new Set(), sort:{fluxos:['processados',-1], emails:['processados',-1], auto:['nome',1]}};
 
 function agg(rows) {
   const s = {processados:0, entregues:0, abertos:0, cliques:0, hard:0, soft:0, descartados:0, descad:0, spam:0};
@@ -211,6 +212,43 @@ const COLS_EMAIL = [
   {k:'abertura', h:'Abertura', f:(r) => pf(r.abertura)}, {k:'clique', h:'Clique', f:(r) => pf(r.clique)}, {k:'descad', h:'Descadastros', f:(r) => nf.format(r.descad)}
 ];
 
+
+const canaisDe = (a) => [...new Set(Object.keys(a.acoes || {}).map((k) => /sms/i.test(k) ? 'SMS' : /whats|wpp|zap/i.test(k) ? 'WhatsApp' : '').filter(Boolean))].join(', ');
+const dtf = (iso) => iso ? new Date(iso).toLocaleDateString('pt-BR', {day:'2-digit', month:'2-digit', year:'2-digit'}) : '';
+function linhasAuto() {
+  const t = nz(S.q).split(/[,;]/).map((x) => x.trim()).filter(Boolean), inc = t.filter((x) => x[0] !== '-'), exc = t.filter((x) => x[0] === '-').map((x) => x.slice(1).trim()).filter(Boolean);
+  const env = new Map();
+  ALL.forEach((r) => { if ((S.de && r.mes < S.de) || (S.ate && r.mes > S.ate)) return; env.set(r.workflow_id, (env.get(r.workflow_id) || 0) + r.count_processed); });
+  return AUT.filter((a) => { const n = nz(a.nome); if (inc.length && !inc.some((x) => n.includes(x))) return false; if (exc.some((x) => n.includes(x))) return false; return !S.st || a.status === S.st; })
+    .map((a) => Object.assign({}, a, {ativa:a.status === 'enabled' ? 'Ativa' : 'Desativada', envios:env.get(a.id) || 0, tipos:a.acoes ? Object.keys(a.acoes).sort().join(', ') : '', canais:canaisDe(a)}));
+}
+const COLS_AUTO = [
+  {k:'nome', h:'Automação', t:1, f:(r) => r.nome}, {k:'ativa', h:'Status', f:(r) => r.ativa, c:(r) => r.ativa === 'Ativa' ? 'ok' : ''},
+  {k:'envios', h:'E-mails enviados', f:(r) => r.envios ? nf.format(r.envios) : 'nenhum no período'}, {k:'tipos', h:'Tipos de ação', t:1, f:(r) => r.acoes ? r.tipos || 'sem ações' : 'ainda não consultado'},
+  {k:'canais', h:'SMS ou WhatsApp', f:(r) => r.canais || (r.acoes ? 'não' : '')}, {k:'atualizado_em', h:'Alterada em', f:(r) => dtf(r.atualizado_em)}
+];
+function vistaAuto() {
+  if (!AUT.length) return '<div class="card empty">A lista de automações ainda não foi carregada. Ela aparece depois da próxima sincronização.</div>';
+  const rows = linhasAuto(), at = rows.filter((r) => r.ativa === 'Ativa'), com = at.filter((r) => r.envios > 0).length, det = AUT.filter((a) => a.acoes).length;
+  const k = (l, v, sub, c) => `<div class="k"><div class="kl">${l}</div><div class="kn ${c || ''}">${v}</div><div class="ks">${sub}</div></div>`;
+  const seg = [['', 'Todas'], ['enabled', 'Ativas'], ['disabled', 'Desativadas']].map(([v, n]) => `<button data-st="${v}" aria-pressed="${S.st === v}">${n}</button>`).join('');
+  return `<section class="kpis">${k('Automações no filtro', nf.format(rows.length), 'De ' + nf.format(AUT.length) + ' na conta')}${k('Ativas', nf.format(at.length), 'Ligadas no RD', 'ok')}${k('Desativadas', nf.format(rows.length - at.length), 'Desligadas no RD')}${k('Ativas que enviaram e-mail', nf.format(com), 'No período escolhido')}${k('Ativas sem e-mail', nf.format(at.length - com), 'Mexem em contatos, tags ou CRM, ou não enviaram no período')}</section>
+  <section class="card"><h2>Todas as automações</h2><p class="mut sm">Respeita o filtro por nome e o período no topo. Clique no título de uma coluna para ordenar.</p><div class="seg" role="group" aria-label="Status">${seg}</div>
+  ${det < AUT.length ? `<div class="note">Os tipos de ação já foram consultados em ${nf.format(det)} de ${nf.format(AUT.length)} automações. O RD só permite 15 consultas por hora, então o restante é preenchido aos poucos a cada atualização.</div>` : ''}
+  ${rows.length ? tabela('auto', COLS_AUTO, rows) : '<div class="empty">Nenhuma automação corresponde ao filtro.</div>'}</section>`;
+}
+function vistaCanais() {
+  const det = AUT.filter((a) => a.acoes), tipos = new Map();
+  det.forEach((a) => Object.entries(a.acoes).forEach(([t, n]) => { const x = tipos.get(t) || {tipo:t, acoes:0, auts:0, ativas:0}; x.acoes += n; x.auts++; if (a.status === 'enabled') x.ativas++; tipos.set(t, x); }));
+  const sms = det.filter((a) => canaisDe(a).includes('SMS')), wpp = det.filter((a) => canaisDe(a).includes('WhatsApp'));
+  const k = (l, v, sub) => `<div class="k"><div class="kl">${l}</div><div class="kn">${v}</div><div class="ks">${sub}</div></div>`;
+  const lista = (arr) => arr.length ? `<div class="al">${arr.map((a) => `<div class="r"><b>${esc(a.nome)}</b><span style="color:${a.status === 'enabled' ? 'var(--green)' : 'var(--mut)'}">${a.status === 'enabled' ? 'ativa' : 'desativada'}</span></div>`).join('')}</div>` : '<p class="mut sm">Nenhuma automação consultada tem esse tipo de ação.</p>';
+  return `<section class="kpis">${k('Automações consultadas', nf.format(det.length), 'De ' + nf.format(AUT.length) + ' na conta')}${k('Com ação de SMS', nf.format(sms.length), nf.format(sms.filter((a) => a.status === 'enabled').length) + ' ativas')}${k('Com ação de WhatsApp', nf.format(wpp.length), nf.format(wpp.filter((a) => a.status === 'enabled').length) + ' ativas')}</section>
+  <div class="note">A API do RD Station Marketing não informa envios, entregas nem respostas de SMS e WhatsApp. Aqui aparece só onde cada canal é usado nas automações. Os resultados desses canais existem dentro do RD e podem ser trazidos para o painel a partir de uma exportação.</div>
+  <div class="grid2"><section class="card"><h2>Automações com SMS</h2>${lista(sms)}</section><section class="card"><h2>Automações com WhatsApp</h2>${lista(wpp)}</section></div>
+  <section class="card"><h2>Tipos de ação encontrados</h2><p class="mut sm">Códigos como o RD os informa. Ajuda a ver quais canais e passos as automações usam.</p>${det.length ? `<div class="sc"><table><thead><tr><th class="t">Tipo</th><th>Ações</th><th>Automações</th><th>Ativas</th></tr></thead><tbody>${[...tipos.values()].sort((a, b) => b.ativas - a.ativas || b.acoes - a.acoes).map((x) => `<tr><td class="t">${esc(x.tipo)}</td><td>${nf.format(x.acoes)}</td><td>${nf.format(x.auts)}</td><td>${nf.format(x.ativas)}</td></tr>`).join('')}</tbody></table></div>` : '<p class="mut">Os tipos ainda não foram consultados.</p>'}</section>`;
+}
+
 function render() {
   const rows = filtro(false), t = agg(rows), ser = serie(rows), fl = porFluxo(rows);
   $('ctx').innerHTML = [S.q && `<span class="pill">Nome contém: ${esc(S.q)} <button data-x="q" aria-label="Remover">×</button></span>`,
@@ -219,7 +257,9 @@ function render() {
     `<span class="pill">${fl.length} fluxos, ${nf.format(t.processados)} envios</span>`].filter(Boolean).join('');
   $('tabs').innerHTML = TABS.map(([k, n]) => `<button class="tab" role="tab" data-tab="${k}" aria-selected="${S.tab === k}">${n}</button>`).join('');
   let h = '';
-  if (!rows.length) h = '<div class="card empty">Nenhum fluxo corresponde ao filtro. Tente outro termo ou limpe os filtros.</div>';
+  if (S.tab === 'auto') h = vistaAuto();
+  else if (S.tab === 'canais') h = vistaCanais();
+  else if (!rows.length) h = '<div class="card empty">Nenhum fluxo corresponde ao filtro. Tente outro termo ou limpe os filtros.</div>';
   else if (S.tab === 'geral') {
     const alerta = fl.filter((f) => f.processados >= 100 && (f.hardp > 5 || f.entrega < 90)).sort((a, b) => b.hard - a.hard).slice(0, 8);
     h = kpis(t) + `<section class="card"><h2>Evolução mês a mês</h2><p class="mut sm">Linhas só aparecem em meses com pelo menos 50 envios, para um e-mail isolado não distorcer as taxas.</p><div class="leg"><span><i style="background:var(--grey)"></i>Processados</span><span><i style="background:var(--green)"></i>Entrega</span><span><i style="background:var(--red)"></i>Hard bounce</span><span><i style="background:var(--blue)"></i>Abertura</span></div><div class="fig" id="g1"></div></section>
@@ -237,7 +277,7 @@ function render() {
   if (!$('ms').open || !$('pop').children.length) $('pop').innerHTML = '<div><button class="lnk" data-m="todos">Marcar todos</button><button class="lnk" data-m="nenhum">Desmarcar</button></div>' + nomes.map((n) => `<label><input type="checkbox" data-f="${esc(n)}" ${S.sel.has(n) ? 'checked' : ''}> ${esc(n)}</label>`).join('');
   const meses = [...new Set(ALL.map((r) => r.mes))].sort();
   for (const [id, rot, v] of [['de', 'Início', S.de], ['ate', 'Hoje', S.ate]]) { const el = $(id); el.innerHTML = `<option value="">${rot}</option>` + meses.map((m) => `<option value="${m}">${fm(m)}</option>`).join(''); el.value = v; }
-  const p = new URLSearchParams(); if (S.q) p.set('q', S.q); if (S.de) p.set('de', S.de); if (S.ate) p.set('ate', S.ate); if (S.tab !== 'geral') p.set('aba', S.tab);
+  const p = new URLSearchParams(); if (S.q) p.set('q', S.q); if (S.de) p.set('de', S.de); if (S.ate) p.set('ate', S.ate); if (S.st) p.set('st', S.st); if (S.tab !== 'geral') p.set('aba', S.tab);
   history.replaceState(null, '', p.toString() ? '#' + p : location.pathname);
 }
 const sync = () => { render(); };
@@ -250,6 +290,7 @@ document.addEventListener('click', (e) => {
   const t = e.target;
   if (t.dataset.tab) { S.tab = t.dataset.tab; sync(); }
   else if (t.dataset.x) { if (t.dataset.x === 'q') { S.q = ''; $('q').value = ''; } else if (t.dataset.x === 'per') S.de = S.ate = ''; else S.sel = new Set(); $('pop').innerHTML = ''; sync(); }
+  else if (t.dataset.st !== undefined) { S.st = t.dataset.st; sync(); }
   else if (t.dataset.k) { const s = S.sort[t.dataset.t], k = t.dataset.k; S.sort[t.dataset.t] = [k, s[0] === k ? -s[1] : (k === 'fluxo' || k === 'email' ? 1 : -1)]; sync(); }
   else if (t.dataset.m) { S.sel = new Set(t.dataset.m === 'todos' ? [...document.querySelectorAll('#pop [data-f]')].map((c) => c.dataset.f) : []); $('pop').innerHTML = ''; sync(); $('ms').open = true; }
   else if (!$('ms').contains(t)) $('ms').open = false;
@@ -259,10 +300,10 @@ let rz; new ResizeObserver(() => { clearTimeout(rz); rz = setTimeout(() => { if 
 
 (async () => {
   try {
-    const [d, st] = await Promise.all([fetch('data/fluxos_mensal.json', {cache:'no-cache'}).then((r) => r.json()), fetch('data/status.json', {cache:'no-cache'}).then((r) => r.json()).catch(() => null)]);
-    ALL = d; STATUS = st;
+    const [d, st, au] = await Promise.all([fetch('data/fluxos_mensal.json', {cache:'no-cache'}).then((r) => r.json()), fetch('data/status.json', {cache:'no-cache'}).then((r) => r.json()).catch(() => null), fetch('data/automacoes.json', {cache:'no-cache'}).then((r) => r.json()).catch(() => [])]);
+    ALL = d; STATUS = st; AUT = au;
   } catch (e) { $('main').innerHTML = '<div class="card empty">Não foi possível carregar os dados dos fluxos.</div>'; return; }
-  const p = new URLSearchParams(location.hash.slice(1)); S.q = p.get('q') || ''; S.de = p.get('de') || ''; S.ate = p.get('ate') || ''; S.tab = TABS.some(([k]) => k === p.get('aba')) ? p.get('aba') : 'geral'; $('q').value = S.q;
+  const p = new URLSearchParams(location.hash.slice(1)); S.q = p.get('q') || ''; S.de = p.get('de') || ''; S.ate = p.get('ate') || ''; S.st = ['enabled', 'disabled'].includes(p.get('st')) ? p.get('st') : ''; S.tab = TABS.some(([k]) => k === p.get('aba')) ? p.get('aba') : 'geral'; $('q').value = S.q;
   const em = STATUS && STATUS.em ? new Date(STATUS.em) : null, velho = em && (Date.now() - em) > 6 * 3600e3;
   $('fresh').innerHTML = em ? `<span class="dot ${STATUS.ok && !velho ? '' : 'w'}"></span>Atualizado em ${em.toLocaleString('pt-BR', {dateStyle:'short', timeStyle:'short'})}${STATUS.ok ? '' : ' (a última tentativa falhou)'}` : '';
   $('foot').textContent = 'Fonte: API do RD Station Marketing, estatísticas de e-mails de automação, atualizadas de hora em hora. A API só devolve fluxos que enviaram e-mail no mês, então fluxos pausados ou sem envio não aparecem. Os limites de entrega e hard bounce são referências usuais de mercado.';

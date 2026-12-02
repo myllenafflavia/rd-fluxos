@@ -63,8 +63,49 @@ for (let m = desde; m <= mesAtual; m = somarMes(m, 1)) {
     novas.push(linha);
   }
 }
+
+// ---- Automacoes (todas, ativas e desativadas) ----
+// O RD limita o detalhe de cada automacao a 15 consultas por hora; por isso cada rodada busca
+// poucas e guarda o resultado. Dados de funcionarios (e-mails de quem criou) nao sao gravados.
+const ARQ_AUT = 'data/automacoes.json';
+const MAX_DET = Number(process.env.RD_MAX_DETALHES || 12);
+let resumoAut = null;
+try {
+  const lista = [];
+  for (let p = 1; p <= 30; p++) {
+    const d = await pedir(`${API}/platform/workflows?page=${p}&page_size=100`, { headers: cab });
+    const L = d.workflows || [];
+    if (!L.length) break;
+    lista.push(...L);
+  }
+  let antAut = [];
+  if (existsSync(ARQ_AUT)) { try { antAut = JSON.parse(readFileSync(ARQ_AUT, 'utf8')); } catch { antAut = []; } }
+  const antPorId = new Map(antAut.map((a) => [a.id, a]));
+  const aut = lista.map((w) => {
+    const ant = antPorId.get(w.id) || {};
+    return { id: w.id, nome: String(w.name || '').trim(), status: (w.configurations && w.configurations.status) || 'desconhecido',
+      criado_em: w.created_at, atualizado_em: w.updated_at, acoes: ant.acoes || null, acoes_em: ant.acoes_em || null, acoes_versao: ant.acoes_versao || null };
+  });
+  const fila = aut.filter((a) => !a.acoes || a.acoes_versao !== a.atualizado_em)
+    .sort((a, b) => (a.status === 'enabled' ? 0 : 1) - (b.status === 'enabled' ? 0 : 1) || (a.acoes ? 1 : 0) - (b.acoes ? 1 : 0));
+  let buscadas = 0;
+  for (const a of fila.slice(0, MAX_DET)) {
+    try {
+      const d = await pedir(`${API}/platform/workflows/${a.id}`, { headers: cab }, 1);
+      const cont = {};
+      for (const x of d.actions || []) cont[x.type] = (cont[x.type] || 0) + 1;
+      a.acoes = cont; a.acoes_em = new Date().toISOString(); a.acoes_versao = a.atualizado_em; buscadas++;
+    } catch (e) { if (String(e.message).includes('429')) break; console.log('detalhe falhou: ' + a.id + ' ' + e.message); }
+    await new Promise((ok) => setTimeout(ok, 1500));
+  }
+  aut.sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'));
+  writeFileSync(ARQ_AUT, JSON.stringify(aut));
+  resumoAut = { total: aut.length, ativas: aut.filter((a) => a.status === 'enabled').length, com_detalhe: aut.filter((a) => a.acoes).length, buscadas_agora: buscadas };
+  console.log('automacoes:', JSON.stringify(resumoAut));
+} catch (e) { console.log('Automacoes nao atualizadas nesta rodada: ' + e.message); }
+
 const todas = [...mantidas, ...novas].sort((a, b) => a.mes.localeCompare(b.mes) || a.workflow_name.localeCompare(b.workflow_name) || a.email_name.localeCompare(b.email_name));
 writeFileSync(ARQ, JSON.stringify(todas));
 writeFileSync('data/status.json', JSON.stringify({ ok: true, em: new Date().toISOString(), linhas: todas.length,
-  fluxos: new Set(todas.map((r) => r.workflow_name)).size, desde, ate: mesAtual }, null, 1));
+  fluxos: new Set(todas.map((r) => r.workflow_name)).size, desde, ate: mesAtual, automacoes: resumoAut }, null, 1));
 console.log(`${todas.length} linhas, ${new Set(todas.map((r) => r.workflow_name)).size} fluxos (${desde} a ${mesAtual})`);

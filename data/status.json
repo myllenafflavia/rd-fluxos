@@ -1,8 +1,14 @@
 {
  "ok": true,
- "em": "2026-12-02T18:27:22.313Z",
+ "em": "2026-12-02T19:55:28.351Z",
  "linhas": 57,
  "fluxos": 10,
  "desde": "2026-09",
- "ate": "2026-12"
+ "ate": "2026-12",
+ "automacoes": {
+  "total": 126,
+  "ativas": 84,
+  "com_detalhe": 0,
+  "buscadas_agora": 0
+ }
 }
