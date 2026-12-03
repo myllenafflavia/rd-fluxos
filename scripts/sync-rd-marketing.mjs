@@ -105,8 +105,8 @@ try {
 } catch (e) { console.log('Automacoes nao atualizadas nesta rodada: ' + e.message); }
 
 
-// ---- CRM: negocios agrupados pela campanha (mesmo nome da automacao) ----
-// Le o painel publico do bi-digna (RD CRM). Nada de contato: so contagens por campanha.
+// ---- CRM: negocios agrupados pela campanha (mesmo nome da automacao) e por funil ----
+// Le o painel publico do bi-digna (RD CRM). Nada de contato: so contagens por campanha, funil e mes.
 const CRM_URL = process.env.CRM_BI_URL || 'https://raw.githubusercontent.com/myllenafflavia/bi-digna/main/data/bi.json';
 let resumoCrm = null;
 try {
@@ -116,17 +116,20 @@ try {
   const soma = (o, k) => { if (k) o[k] = (o[k] || 0) + 1; };
   for (const x of bi.deals) {
     const nome = x[7] >= 0 ? camp[x[7]].trim() : '(sem campanha)';
-    const e = g.get(nome) || g.set(nome, { campanha: nome, total: 0, ganhos: 0, perdidos: 0, abertos: 0, motivos: {}, funis: {}, origens: {}, por_mes: {}, dias: 0, nd: 0 }).get(nome);
-    const mes = new Date(x[4] * 1000).toISOString().slice(0, 7), pm = e.por_mes[mes] || (e.por_mes[mes] = [0, 0, 0]);
+    const e = g.get(nome) || g.set(nome, { campanha: nome, total: 0, ganhos: 0, perdidos: 0, abertos: 0, origens: {}, fun: {}, dias: 0, nd: 0 }).get(nome);
+    const fn = (bi.pipelines[x[1]] && bi.pipelines[x[1]].name) || 'Sem funil';
+    const f = e.fun[fn] || (e.fun[fn] = { n: fn, por_mes: {}, motivos: {} });
+    const mes = new Date(x[4] * 1000).toISOString().slice(0, 7), pm = f.por_mes[mes] || (f.por_mes[mes] = [0, 0, 0]);
     e.total++; pm[0]++;
     if (x[3] === 'w') { e.ganhos++; pm[1]++; if (x[5] > x[4]) { e.dias += (x[5] - x[4]) / 86400; e.nd++; } }
-    else if (x[3] === 'l') { e.perdidos++; pm[2]++; if (x[9] >= 0) soma(e.motivos, reason[x[9]]); }
+    else if (x[3] === 'l') { e.perdidos++; pm[2]++; if (x[9] >= 0) soma(f.motivos, reason[x[9]]); }
     else e.abertos++;
-    soma(e.funis, bi.pipelines[x[1]] && bi.pipelines[x[1]].name); if (x[6] >= 0) soma(e.origens, src[x[6]]);
+    if (x[6] >= 0) soma(e.origens, src[x[6]]);
   }
   const top = (o, n) => Object.entries(o).sort((a, b) => b[1] - a[1]).slice(0, n);
   const lista = [...g.values()].sort((a, b) => b.total - a.total).map((e) => ({ campanha: e.campanha, total: e.total, ganhos: e.ganhos, perdidos: e.perdidos, abertos: e.abertos,
-    dias_ate_ganho: e.nd ? Math.round(e.dias / e.nd) : null, motivos: top(e.motivos, 6), funis: top(e.funis, 4), origens: top(e.origens, 4), por_mes: e.por_mes }));
+    dias_ate_ganho: e.nd ? Math.round(e.dias / e.nd) : null, origens: top(e.origens, 4),
+    funis: Object.values(e.fun).map((f) => ({ n: f.n, por_mes: f.por_mes, motivos: top(f.motivos, 6) })) }));
   writeFileSync('data/crm_campanhas.json', JSON.stringify(lista));
   if (!existsSync('data/mapa_campanhas.json')) writeFileSync('data/mapa_campanhas.json', '{}\n');
   resumoCrm = { campanhas: lista.length, negocios: bi.deals.length, fonte_em: bi.meta && bi.meta.generated_at };
