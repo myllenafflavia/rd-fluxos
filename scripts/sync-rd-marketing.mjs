@@ -138,6 +138,47 @@ try {
 
 const todas = [...mantidas, ...novas].sort((a, b) => a.mes.localeCompare(b.mes) || a.workflow_name.localeCompare(b.workflow_name) || a.email_name.localeCompare(b.email_name));
 writeFileSync(ARQ, JSON.stringify(todas));
+// ---- Vendas: negociacoes ganhas no RD CRM (nome, valor, vendedor). Exige o segredo RD_CRM_TOKEN. ----
+// Atencao: o repositorio e publico, entao estes dados ficam publicos (decisao do dono do painel).
+let resumoVendas = null;
+if (process.env.RD_CRM_TOKEN) {
+  try {
+    const base = 'https://crm.rdstation.com/api/v1';
+    const pegar = async (p, q) => {
+      const u = new URL(base + p); u.searchParams.set('token', process.env.RD_CRM_TOKEN);
+      for (const [k, v] of Object.entries(q)) u.searchParams.set(k, String(v));
+      for (let t = 0; t < 6; t++) {
+        await new Promise((r) => setTimeout(r, 400));
+        const r = await fetch(u, { headers: { accept: 'application/json' } });
+        if (r.status === 429 || r.status >= 500) { await new Promise((x) => setTimeout(x, 5000 * (t + 1))); continue; }
+        if (!r.ok) throw new Error(p + ' HTTP ' + r.status);
+        return r.json();
+      }
+      throw new Error(p + ' sem resposta');
+    };
+    const pp = await pegar('/deal_pipelines', { limit: 200 });
+    const pipes = Array.isArray(pp) ? pp : pp.deal_pipelines || pp.data || [];
+    const vistos = new Map();
+    for (const p of pipes) {
+      for (let pag = 1, ant = 0; pag <= 60; pag++) {
+        const r = await pegar('/deals', { deal_pipeline_id: p._id || p.id, win: 'true', limit: 200, page: pag });
+        const ds = Array.isArray(r) ? r : r.deals || r.data || [];
+        if (!ds.length) break;
+        for (const d of ds) if (d.win !== false) vistos.set(d._id || d.id, {
+          id: d._id || d.id, nome: (d.name || '').trim(), valor: Number(d.amount_total ?? d.amount_unique ?? 0) || 0,
+          vendedor: (d.user && d.user.name) || '', campanha: ((d.campaign && d.campaign.name) || '').trim(), funil: p.name,
+          criado: (d.created_at || '').slice(0, 10), fechado: (d.closed_at || d.updated_at || '').slice(0, 10) });
+        if (vistos.size === ant) break; ant = vistos.size;
+        if (r.has_more === false) break;
+      }
+    }
+    const v = [...vistos.values()].sort((a, b) => b.fechado.localeCompare(a.fechado));
+    writeFileSync('data/vendas.json', JSON.stringify(v));
+    resumoVendas = { vendas: v.length, valor: Math.round(v.reduce((x, y) => x + y.valor, 0)) };
+    console.log('vendas:', JSON.stringify(resumoVendas));
+  } catch (e) { console.log('Vendas nao atualizadas nesta rodada: ' + e.message); }
+}
+
 writeFileSync('data/status.json', JSON.stringify({ ok: true, em: new Date().toISOString(), linhas: todas.length,
-  fluxos: new Set(todas.map((r) => r.workflow_name)).size, desde, ate: mesAtual, automacoes: resumoAut, crm: resumoCrm }, null, 1));
+  fluxos: new Set(todas.map((r) => r.workflow_name)).size, desde, ate: mesAtual, automacoes: resumoAut, crm: resumoCrm, vendas: resumoVendas }, null, 1));
 console.log(`${todas.length} linhas, ${new Set(todas.map((r) => r.workflow_name)).size} fluxos (${desde} a ${mesAtual})`);

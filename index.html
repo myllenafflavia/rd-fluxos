@@ -114,8 +114,8 @@ const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;'
 const nz = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 const r1 = (a, b) => b ? Math.round(a / b * 1000) / 10 : 0;
 const TABS = [['geral','Visão geral'],['fluxos','Fluxos'],['emails','E-mails'],['saude','Saúde da base'],['auto','Automações'],['crm','E-mail ao CRM'],['canais','SMS e WhatsApp']];
-let ALL = [], AUT = [], CRM = [], MAPA = {}, STATUS = null;
-const S = {q:'', de:'', ate:'', st:'', fu:'', tab:'geral', sel:new Set(), sort:{fluxos:['processados',-1], emails:['processados',-1], auto:['nome',1], crm:['crm_total',-1], crmf:['c',-1]}};
+let ALL = [], AUT = [], CRM = [], MAPA = {}, VEND = [], STATUS = null;
+const S = {q:'', de:'', ate:'', st:'', fu:'', tab:'geral', sel:new Set(), sort:{fluxos:['processados',-1], emails:['processados',-1], auto:['nome',1], crm:['crm_total',-1], crmf:['c',-1], vend:['fechado',-1]}};
 
 function agg(rows) {
   const s = {processados:0, entregues:0, abertos:0, cliques:0, hard:0, soft:0, descartados:0, descad:0, spam:0};
@@ -292,6 +292,9 @@ function vistaCrm() {
   AUT.forEach((a) => { const c = mf.get(a.id); if (!c) return; const n2 = nz(a.nome); if (inc.length && !inc.some((x) => n2.includes(x))) return; if (exc.some((x) => n2.includes(x))) return; Object.entries(c.fun).forEach(([f, v]) => { const y = pf2[f] || (pf2[f] = {n:f, c:0, g:0, p:0}); y.c += v.n; y.g += v.g; y.p += v.p; }); });
   const fun = Object.values(pf2).filter((y) => y.c).sort((a, b) => b.c - a.c), fcols = [{k:'n', h:'Funil', t:1, f:(r) => r.n}, {k:'c', h:'Negócios', f:(r) => nf.format(r.c)}, {k:'g', h:'Ganhos', f:(r) => nf.format(r.g), c:(r) => r.g ? 'ok' : ''}, {k:'p', h:'Perdidos', f:(r) => nf.format(r.p)}, {k:'o', h:'Em aberto', f:(r) => nf.format(r.c - r.g - r.p)}, {k:'v', h:'Conversão', f:(r) => r.g + r.p ? pf(r1(r.g, r.g + r.p)) : ''}];
   fun.forEach((r) => { r.v = r1(r.g, r.g + r.p); r.o = r.c - r.g - r.p; });
+  const camps = new Set(); rows.forEach((r) => { const c = m.get(AUT.find((a) => a.nome === r.nome).id); if (c) c.campanhas.forEach((n) => camps.add(n)); });
+  const vendas = VEND.filter((v) => camps.has(v.campanha) && (!S.fu || v.funil === S.fu) && !(S.de && v.criado.slice(0, 7) < S.de) && !(S.ate && v.criado.slice(0, 7) > S.ate)), totV = vendas.reduce((a, v) => a + v.valor, 0);
+  const vcols = [{k:'nome', h:'Negociação', t:1, f:(r) => r.nome}, {k:'valor', h:'Valor', f:(r) => r.valor ? 'R$ ' + nf.format(r.valor) : ''}, {k:'vendedor', h:'Vendedor', t:1, f:(r) => r.vendedor}, {k:'campanha', h:'Automação', t:1, f:(r) => r.campanha}, {k:'funil', h:'Funil', t:1, f:(r) => r.funil}, {k:'criado', h:'Criada em', f:(r) => r.criado.split('-').reverse().join('/')}, {k:'fechado', h:'Fechada em', f:(r) => r.fechado.split('-').reverse().join('/')}];
   const mot = Object.entries(motivos).sort((a, b) => b[1] - a[1]).slice(0, 8), mx = mot.length ? mot[0][1] : 1;
   const sobra = CRM.filter((c) => !usadas.has(c.campanha) && c.campanha !== '(sem campanha)').sort((a, b) => b.total - a.total);
   const cols = [{k:'nome', h:'Automação', t:1, f:(r) => r.nome}, {k:'ativa', h:'Status', f:(r) => r.ativa, c:(r) => r.ativa === 'Ativa' ? 'ok' : ''},
@@ -302,6 +305,7 @@ function vistaCrm() {
   return `<section class="kpis">${k('Automações que alimentam o CRM', nf.format(rows.filter((r) => r.crm_total).length), 'Com campanha de mesmo nome no CRM')}${k('Negócios criados', nf.format(T.n), 'No período e filtro')}${k('Ganhos', nf.format(T.g), pf(r1(T.g, T.n)) + ' do total', 'ok')}${k('Perdidos', nf.format(T.p), pf(r1(T.p, T.n)) + ' do total', 'bad')}${k('Em aberto', nf.format(T.a), 'Ainda em negociação')}${k('Conversão', pf(r1(T.g, T.g + T.p)), 'Ganhos sobre ganhos mais perdidos')}</section>
   <div class="note">O cruzamento junta a automação ao CRM pelo nome: negócios cuja campanha tem o mesmo nome da automação. Negócios são contados pelo mês em que foram criados, e ganhos e perdidos pertencem a esse mês de criação. Dados do RD CRM, sincronizados pelo bi-digna.</div>
   ${fun.length ? `<section class="card"><h2>Por funil do CRM</h2><p class="mut sm">Compara os funis nas automações do filtro de nome. Não é afetado pelo funil escolhido acima; clique em um funil na lista de filtros para detalhar.</p>${tabela('crmf', fcols, fun)}</section>` : ''}
+  ${VEND.length ? `<section class="card"><h2>Vendas fechadas</h2><p class="mut sm">${nf.format(vendas.length)} negociações ganhas nas automações do filtro${totV ? ', somando R$ ' + nf.format(totV) : ''}. Respeita nome, período (mês de criação) e funil.</p>${vendas.length ? tabela('vend', vcols, vendas) : '<div class="empty">Nenhuma venda para este filtro.</div>'}</section>` : ''}
   <section class="card"><h2>Do e-mail ao negócio, por automação</h2><p class="mut sm">Respeita o filtro por nome e o período no topo. Automações de captação criam negócios sem enviar e-mail, e fluxos de e-mail podem não criar negócios.</p>${rows.length ? tabela('crm', cols, rows) : '<div class="empty">Nenhuma automação corresponde ao filtro.</div>'}</section>
   <div class="grid2"><section class="card"><h2>Por que os negócios são perdidos</h2><p class="mut sm">Motivos mais citados nas automações do filtro, em todo o histórico delas.</p>${mot.length ? `<div class="al">${mot.map(([n, q]) => `<div style="display:grid;gap:4px"><div class="r"><b>${esc(n)}</b><span style="color:var(--ink)">${nf.format(q)}</span></div><div class="sb"><div style="width:${q / mx * 100}%;background:var(--red)"></div></div></div>`).join('')}</div>` : '<p class="mut">Sem motivos registrados.</p>'}</section>
   <section class="card"><h2>Campanhas do CRM sem automação de mesmo nome</h2><p class="mut sm">Provavelmente automações renomeadas ou excluídas. Para ligar uma delas, adicione a linha "campanha": "automação" no arquivo data/mapa_campanhas.json.</p><div class="al">${sobra.slice(0, 12).map((c) => `<div class="r"><b>${esc(c.campanha)}</b><span style="color:var(--ink)">${nf.format(c.total)} negócios</span></div>`).join('')}</div></section></div>`;
@@ -363,8 +367,8 @@ let rz; new ResizeObserver(() => { clearTimeout(rz); rz = setTimeout(() => { if 
 
 (async () => {
   try {
-    const [d, st, au, cr, mp] = await Promise.all([fetch('data/fluxos_mensal.json', {cache:'no-cache'}).then((r) => r.json()), fetch('data/status.json', {cache:'no-cache'}).then((r) => r.json()).catch(() => null), fetch('data/automacoes.json', {cache:'no-cache'}).then((r) => r.json()).catch(() => []), fetch('data/crm_campanhas.json', {cache:'no-cache'}).then((r) => r.json()).catch(() => []), fetch('data/mapa_campanhas.json', {cache:'no-cache'}).then((r) => r.json()).catch(() => ({}))]);
-    ALL = d; STATUS = st; AUT = au; CRM = cr; MAPA = mp;
+    const [d, st, au, cr, mp, vd] = await Promise.all([fetch('data/fluxos_mensal.json', {cache:'no-cache'}).then((r) => r.json()), fetch('data/status.json', {cache:'no-cache'}).then((r) => r.json()).catch(() => null), fetch('data/automacoes.json', {cache:'no-cache'}).then((r) => r.json()).catch(() => []), fetch('data/crm_campanhas.json', {cache:'no-cache'}).then((r) => r.json()).catch(() => []), fetch('data/mapa_campanhas.json', {cache:'no-cache'}).then((r) => r.json()).catch(() => ({})), fetch('data/vendas.json', {cache:'no-cache'}).then((r) => r.json()).catch(() => [])]);
+    ALL = d; STATUS = st; AUT = au; CRM = cr; MAPA = mp; VEND = Array.isArray(vd) ? vd : [];
   } catch (e) { $('main').innerHTML = '<div class="card empty">Não foi possível carregar os dados dos fluxos.</div>'; return; }
   const p = new URLSearchParams(location.hash.slice(1)); S.q = p.get('q') || ''; S.fu = p.get('fu') || ''; S.de = p.get('de') || ''; S.ate = p.get('ate') || ''; S.st = ['enabled', 'disabled'].includes(p.get('st')) ? p.get('st') : ''; S.tab = TABS.some(([k]) => k === p.get('aba')) ? p.get('aba') : 'geral'; $('q').value = S.q;
   const em = STATUS && STATUS.em ? new Date(STATUS.em) : null, velho = em && (Date.now() - em) > 6 * 3600e3;
