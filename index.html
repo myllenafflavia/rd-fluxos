@@ -254,11 +254,21 @@ function vistaCanais() {
 const nn = (s) => nz(s).replace(/[^a-z0-9]+/g, ' ').trim();
 const TIPO = {SDWPP:'Enviar WhatsApp', SDSMS:'Enviar SMS'};
 const tipoTxt = (a) => Object.keys(a.acoes || {}).sort().map((k) => TIPO[k] ? TIPO[k] + ' (' + k + ')' : k).join(', ');
+const nn2 = (s) => nn(s).split(' ').filter((t) => t !== 'crm' && t !== 'automacao').join(' ');
 function crmPorAutomacao() {
-  const idx = new Map(CRM.map((c) => [nn(c.campanha), c])), usadas = new Set(), m = new Map();
-  AUT.forEach((a) => { const c = idx.get(nn(MAPA[a.nome] || a.nome)); if (!c) return; usadas.add(c.campanha); let t = 0, g = 0, p = 0;
-    for (const [mes, v] of Object.entries(c.por_mes)) { if ((S.de && mes < S.de) || (S.ate && mes > S.ate)) continue; t += v[0]; g += v[1]; p += v[2]; }
-    m.set(a.id, {c, crm_total:t, crm_ganhos:g, crm_perdidos:p, crm_abertos:t - g - p, crm_conv:r1(g, g + p)}); });
+  const ex = new Map(AUT.map((a) => [nn(a.nome), a])), fr = new Map();
+  AUT.forEach((a) => { const k = nn2(a.nome); fr.set(k, fr.has(k) ? null : a); });
+  const m = new Map(), usadas = new Set();
+  CRM.forEach((c) => {
+    if (c.campanha === '(sem campanha)') return;
+    const a = ex.get(nn(c.campanha)) || (MAPA[c.campanha] && ex.get(nn(MAPA[c.campanha]))) || fr.get(nn2(c.campanha));
+    if (!a) return;
+    usadas.add(c.campanha);
+    const x = m.get(a.id) || {crm_total:0, crm_ganhos:0, crm_perdidos:0, crm_abertos:0, motivos:{}, campanhas:[]};
+    for (const [mes, v] of Object.entries(c.por_mes)) { if ((S.de && mes < S.de) || (S.ate && mes > S.ate)) continue; x.crm_total += v[0]; x.crm_ganhos += v[1]; x.crm_perdidos += v[2]; }
+    x.crm_abertos = x.crm_total - x.crm_ganhos - x.crm_perdidos; c.motivos.forEach(([n, q]) => { x.motivos[n] = (x.motivos[n] || 0) + q; }); x.campanhas.push(c.campanha); m.set(a.id, x);
+  });
+  m.forEach((x) => { x.crm_conv = r1(x.crm_ganhos, x.crm_ganhos + x.crm_perdidos); });
   return {m, usadas};
 }
 function vistaCrm() {
@@ -270,7 +280,7 @@ function vistaCrm() {
       return Object.assign({nome:a.nome, ativa:a.status === 'enabled' ? 'Ativa' : 'Desativada', env:e.p, abertura:r1(e.a, e.e), clique:r1(e.c, e.e), ligado:m.has(a.id)}, c); });
   const T = rows.reduce((s, r) => ({n:s.n + r.crm_total, g:s.g + r.crm_ganhos, p:s.p + r.crm_perdidos, a:s.a + r.crm_abertos}), {n:0, g:0, p:0, a:0});
   const k = (l, v, sub, c) => `<div class="k"><div class="kl">${l}</div><div class="kn ${c || ''}">${v}</div><div class="ks">${sub}</div></div>`;
-  const motivos = {}; rows.forEach((r) => { const c = m.get(AUT.find((a) => a.nome === r.nome).id); if (c) c.c.motivos.forEach(([n, q]) => { motivos[n] = (motivos[n] || 0) + q; }); });
+  const motivos = {}; rows.forEach((r) => { const c = m.get(AUT.find((a) => a.nome === r.nome).id); if (c) Object.entries(c.motivos).forEach(([n, q]) => { motivos[n] = (motivos[n] || 0) + q; }); });
   const mot = Object.entries(motivos).sort((a, b) => b[1] - a[1]).slice(0, 8), mx = mot.length ? mot[0][1] : 1;
   const sobra = CRM.filter((c) => !usadas.has(c.campanha) && c.campanha !== '(sem campanha)').sort((a, b) => b.total - a.total);
   const cols = [{k:'nome', h:'Automação', t:1, f:(r) => r.nome}, {k:'ativa', h:'Status', f:(r) => r.ativa, c:(r) => r.ativa === 'Ativa' ? 'ok' : ''},
