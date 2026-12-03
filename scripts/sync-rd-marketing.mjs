@@ -104,8 +104,37 @@ try {
   console.log('automacoes:', JSON.stringify(resumoAut));
 } catch (e) { console.log('Automacoes nao atualizadas nesta rodada: ' + e.message); }
 
+
+// ---- CRM: negocios agrupados pela campanha (mesmo nome da automacao) ----
+// Le o painel publico do bi-digna (RD CRM). Nada de contato: so contagens por campanha.
+const CRM_URL = process.env.CRM_BI_URL || 'https://raw.githubusercontent.com/myllenafflavia/bi-digna/main/data/bi.json';
+let resumoCrm = null;
+try {
+  const bi = process.env.CRM_BI_ARQ ? JSON.parse(readFileSync(process.env.CRM_BI_ARQ, 'utf8'))
+    : await pedir(CRM_URL, {});
+  const { camp, src, reason } = bi.dict, g = new Map();
+  const soma = (o, k) => { if (k) o[k] = (o[k] || 0) + 1; };
+  for (const x of bi.deals) {
+    const nome = x[7] >= 0 ? camp[x[7]].trim() : '(sem campanha)';
+    const e = g.get(nome) || g.set(nome, { campanha: nome, total: 0, ganhos: 0, perdidos: 0, abertos: 0, motivos: {}, funis: {}, origens: {}, por_mes: {}, dias: 0, nd: 0 }).get(nome);
+    const mes = new Date(x[4] * 1000).toISOString().slice(0, 7), pm = e.por_mes[mes] || (e.por_mes[mes] = [0, 0, 0]);
+    e.total++; pm[0]++;
+    if (x[3] === 'w') { e.ganhos++; pm[1]++; if (x[5] > x[4]) { e.dias += (x[5] - x[4]) / 86400; e.nd++; } }
+    else if (x[3] === 'l') { e.perdidos++; pm[2]++; if (x[9] >= 0) soma(e.motivos, reason[x[9]]); }
+    else e.abertos++;
+    soma(e.funis, bi.pipelines[x[1]] && bi.pipelines[x[1]].name); if (x[6] >= 0) soma(e.origens, src[x[6]]);
+  }
+  const top = (o, n) => Object.entries(o).sort((a, b) => b[1] - a[1]).slice(0, n);
+  const lista = [...g.values()].sort((a, b) => b.total - a.total).map((e) => ({ campanha: e.campanha, total: e.total, ganhos: e.ganhos, perdidos: e.perdidos, abertos: e.abertos,
+    dias_ate_ganho: e.nd ? Math.round(e.dias / e.nd) : null, motivos: top(e.motivos, 6), funis: top(e.funis, 4), origens: top(e.origens, 4), por_mes: e.por_mes }));
+  writeFileSync('data/crm_campanhas.json', JSON.stringify(lista));
+  if (!existsSync('data/mapa_campanhas.json')) writeFileSync('data/mapa_campanhas.json', '{}\n');
+  resumoCrm = { campanhas: lista.length, negocios: bi.deals.length, fonte_em: bi.meta && bi.meta.generated_at };
+  console.log('crm:', JSON.stringify(resumoCrm));
+} catch (e) { console.log('CRM nao atualizado nesta rodada: ' + e.message); }
+
 const todas = [...mantidas, ...novas].sort((a, b) => a.mes.localeCompare(b.mes) || a.workflow_name.localeCompare(b.workflow_name) || a.email_name.localeCompare(b.email_name));
 writeFileSync(ARQ, JSON.stringify(todas));
 writeFileSync('data/status.json', JSON.stringify({ ok: true, em: new Date().toISOString(), linhas: todas.length,
-  fluxos: new Set(todas.map((r) => r.workflow_name)).size, desde, ate: mesAtual, automacoes: resumoAut }, null, 1));
+  fluxos: new Set(todas.map((r) => r.workflow_name)).size, desde, ate: mesAtual, automacoes: resumoAut, crm: resumoCrm }, null, 1));
 console.log(`${todas.length} linhas, ${new Set(todas.map((r) => r.workflow_name)).size} fluxos (${desde} a ${mesAtual})`);

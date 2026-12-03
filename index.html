@@ -111,9 +111,9 @@ const fm = (m) => MES[+m.slice(5, 7) - 1] + '/' + m.slice(2, 4);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const nz = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 const r1 = (a, b) => b ? Math.round(a / b * 1000) / 10 : 0;
-const TABS = [['geral','Visão geral'],['fluxos','Fluxos'],['emails','E-mails'],['saude','Saúde da base'],['auto','Automações'],['canais','SMS e WhatsApp']];
-let ALL = [], AUT = [], STATUS = null;
-const S = {q:'', de:'', ate:'', st:'', tab:'geral', sel:new Set(), sort:{fluxos:['processados',-1], emails:['processados',-1], auto:['nome',1]}};
+const TABS = [['geral','Visão geral'],['fluxos','Fluxos'],['emails','E-mails'],['saude','Saúde da base'],['auto','Automações'],['crm','E-mail ao CRM'],['canais','SMS e WhatsApp']];
+let ALL = [], AUT = [], CRM = [], MAPA = {}, STATUS = null;
+const S = {q:'', de:'', ate:'', st:'', tab:'geral', sel:new Set(), sort:{fluxos:['processados',-1], emails:['processados',-1], auto:['nome',1], crm:['crm_total',-1]}};
 
 function agg(rows) {
   const s = {processados:0, entregues:0, abertos:0, cliques:0, hard:0, soft:0, descartados:0, descad:0, spam:0};
@@ -224,7 +224,7 @@ function linhasAuto() {
 }
 const COLS_AUTO = [
   {k:'nome', h:'Automação', t:1, f:(r) => r.nome}, {k:'ativa', h:'Status', f:(r) => r.ativa, c:(r) => r.ativa === 'Ativa' ? 'ok' : ''},
-  {k:'envios', h:'E-mails enviados', f:(r) => r.envios ? nf.format(r.envios) : 'nenhum no período'}, {k:'tipos', h:'Tipos de ação', t:1, f:(r) => r.acoes ? r.tipos || 'sem ações' : 'ainda não consultado'},
+  {k:'envios', h:'E-mails enviados', f:(r) => r.envios ? nf.format(r.envios) : 'nenhum no período'}, {k:'tipos', h:'Tipos de ação', t:1, f:(r) => r.acoes ? tipoTxt(r) || 'sem ações' : 'ainda não consultado'},
   {k:'canais', h:'SMS ou WhatsApp', f:(r) => r.canais || (r.acoes ? 'não' : '')}, {k:'atualizado_em', h:'Alterada em', f:(r) => dtf(r.atualizado_em)}
 ];
 function vistaAuto() {
@@ -247,7 +247,42 @@ function vistaCanais() {
   return `<section class="kpis">${k('Automações consultadas', nf.format(det.length), 'De ' + nf.format(AUT.length) + ' na conta')}${k('Automações de SMS', nf.format(sms.length), nf.format(sms.filter((a) => a.status === 'enabled').length) + ' ativas')}${k('Automações de WhatsApp', nf.format(wpp.length), nf.format(wpp.filter((a) => a.status === 'enabled').length) + ' ativas')}</section>
   <div class="note">A API do RD Station Marketing não informa envios, entregas nem respostas de SMS e WhatsApp. Aqui aparece só onde cada canal é usado nas automações. Os resultados desses canais existem dentro do RD e podem ser trazidos para o painel a partir de uma exportação.</div>
   <div class="grid2"><section class="card"><h2>Automações com SMS</h2><p class="mut sm">Pela ação, quando o tipo já foi consultado, ou pelo nome da automação.</p>${lista(sms, 'SMS')}</section><section class="card"><h2>Automações com WhatsApp</h2><p class="mut sm">Pela ação, quando o tipo já foi consultado, ou pelo nome da automação.</p>${lista(wpp, 'WhatsApp')}</section></div>
-  <section class="card"><h2>Tipos de ação encontrados</h2><p class="mut sm">Códigos como o RD os informa. Ajuda a ver quais canais e passos as automações usam.</p>${det.length ? `<div class="sc"><table><thead><tr><th class="t">Tipo</th><th>Ações</th><th>Automações</th><th>Ativas</th></tr></thead><tbody>${[...tipos.values()].sort((a, b) => b.ativas - a.ativas || b.acoes - a.acoes).map((x) => `<tr><td class="t">${esc(x.tipo)}</td><td>${nf.format(x.acoes)}</td><td>${nf.format(x.auts)}</td><td>${nf.format(x.ativas)}</td></tr>`).join('')}</tbody></table></div>` : '<p class="mut">Os tipos ainda não foram consultados.</p>'}</section>`;
+  <section class="card"><h2>Tipos de ação encontrados</h2><p class="mut sm">Códigos como o RD os informa. Ajuda a ver quais canais e passos as automações usam.</p>${det.length ? `<div class="sc"><table><thead><tr><th class="t">Tipo</th><th>Ações</th><th>Automações</th><th>Ativas</th></tr></thead><tbody>${[...tipos.values()].sort((a, b) => b.ativas - a.ativas || b.acoes - a.acoes).map((x) => `<tr><td class="t">${esc(TIPO[x.tipo] ? TIPO[x.tipo] + ' (' + x.tipo + ')' : x.tipo)}</td><td>${nf.format(x.acoes)}</td><td>${nf.format(x.auts)}</td><td>${nf.format(x.ativas)}</td></tr>`).join('')}</tbody></table></div>` : '<p class="mut">Os tipos ainda não foram consultados.</p>'}</section>`;
+}
+
+
+const nn = (s) => nz(s).replace(/[^a-z0-9]+/g, ' ').trim();
+const TIPO = {SDWPP:'Enviar WhatsApp', SDSMS:'Enviar SMS'};
+const tipoTxt = (a) => Object.keys(a.acoes || {}).sort().map((k) => TIPO[k] ? TIPO[k] + ' (' + k + ')' : k).join(', ');
+function crmPorAutomacao() {
+  const idx = new Map(CRM.map((c) => [nn(c.campanha), c])), usadas = new Set(), m = new Map();
+  AUT.forEach((a) => { const c = idx.get(nn(MAPA[a.nome] || a.nome)); if (!c) return; usadas.add(c.campanha); let t = 0, g = 0, p = 0;
+    for (const [mes, v] of Object.entries(c.por_mes)) { if ((S.de && mes < S.de) || (S.ate && mes > S.ate)) continue; t += v[0]; g += v[1]; p += v[2]; }
+    m.set(a.id, {c, crm_total:t, crm_ganhos:g, crm_perdidos:p, crm_abertos:t - g - p, crm_conv:r1(g, g + p)}); });
+  return {m, usadas};
+}
+function vistaCrm() {
+  if (!CRM.length) return '<div class="card empty">Os dados do CRM ainda não foram carregados. Eles aparecem depois da próxima sincronização.</div>';
+  const {m, usadas} = crmPorAutomacao(), env = new Map(), t = nz(S.q).split(/[,;]/).map((x) => x.trim()).filter(Boolean), inc = t.filter((x) => x[0] !== '-'), exc = t.filter((x) => x[0] === '-').map((x) => x.slice(1).trim()).filter(Boolean);
+  const por = new Map(); ALL.forEach((r) => { if ((S.de && r.mes < S.de) || (S.ate && r.mes > S.ate)) return; const x = por.get(r.workflow_id) || {p:0, e:0, a:0, c:0}; x.p += r.count_processed; x.e += r.email_delivered_count; x.a += r.email_opened_unique_count; x.c += r.email_clicked_unique_count; por.set(r.workflow_id, x); });
+  const rows = AUT.filter((a) => { const n = nz(a.nome); if (inc.length && !inc.some((x) => n.includes(x))) return false; if (exc.some((x) => n.includes(x))) return false; return (por.get(a.id) || m.get(a.id) && m.get(a.id).crm_total > 0); })
+    .map((a) => { const e = por.get(a.id) || {p:0, e:0, a:0, c:0}, c = m.get(a.id) || {crm_total:0, crm_ganhos:0, crm_perdidos:0, crm_abertos:0, crm_conv:0};
+      return Object.assign({nome:a.nome, ativa:a.status === 'enabled' ? 'Ativa' : 'Desativada', env:e.p, abertura:r1(e.a, e.e), clique:r1(e.c, e.e), ligado:m.has(a.id)}, c); });
+  const T = rows.reduce((s, r) => ({n:s.n + r.crm_total, g:s.g + r.crm_ganhos, p:s.p + r.crm_perdidos, a:s.a + r.crm_abertos}), {n:0, g:0, p:0, a:0});
+  const k = (l, v, sub, c) => `<div class="k"><div class="kl">${l}</div><div class="kn ${c || ''}">${v}</div><div class="ks">${sub}</div></div>`;
+  const motivos = {}; rows.forEach((r) => { const c = m.get(AUT.find((a) => a.nome === r.nome).id); if (c) c.c.motivos.forEach(([n, q]) => { motivos[n] = (motivos[n] || 0) + q; }); });
+  const mot = Object.entries(motivos).sort((a, b) => b[1] - a[1]).slice(0, 8), mx = mot.length ? mot[0][1] : 1;
+  const sobra = CRM.filter((c) => !usadas.has(c.campanha) && c.campanha !== '(sem campanha)').sort((a, b) => b.total - a.total);
+  const cols = [{k:'nome', h:'Automação', t:1, f:(r) => r.nome}, {k:'ativa', h:'Status', f:(r) => r.ativa, c:(r) => r.ativa === 'Ativa' ? 'ok' : ''},
+    {k:'env', h:'E-mails enviados', f:(r) => nf.format(r.env)}, {k:'abertura', h:'Abertura', f:(r) => r.env ? pf(r.abertura) : ''}, {k:'clique', h:'Clique', f:(r) => r.env ? pf(r.clique) : ''},
+    {k:'crm_total', h:'Negócios no CRM', f:(r) => r.ligado ? nf.format(r.crm_total) : 'sem campanha igual'}, {k:'crm_ganhos', h:'Ganhos', f:(r) => r.ligado ? nf.format(r.crm_ganhos) : '', c:(r) => r.crm_ganhos ? 'ok' : ''},
+    {k:'crm_perdidos', h:'Perdidos', f:(r) => r.ligado ? nf.format(r.crm_perdidos) : ''}, {k:'crm_abertos', h:'Em aberto', f:(r) => r.ligado ? nf.format(r.crm_abertos) : ''},
+    {k:'crm_conv', h:'Conversão', f:(r) => r.ligado && r.crm_ganhos + r.crm_perdidos ? pf(r.crm_conv) : '', c:(r) => !r.ligado || !(r.crm_ganhos + r.crm_perdidos) ? '' : r.crm_conv >= 10 ? 'ok' : r.crm_conv < 2 ? 'bad' : 'wa'}];
+  return `<section class="kpis">${k('Automações que alimentam o CRM', nf.format(rows.filter((r) => r.crm_total).length), 'Com campanha de mesmo nome no CRM')}${k('Negócios criados', nf.format(T.n), 'No período e filtro')}${k('Ganhos', nf.format(T.g), pf(r1(T.g, T.n)) + ' do total', 'ok')}${k('Perdidos', nf.format(T.p), pf(r1(T.p, T.n)) + ' do total', 'bad')}${k('Em aberto', nf.format(T.a), 'Ainda em negociação')}${k('Conversão', pf(r1(T.g, T.g + T.p)), 'Ganhos sobre ganhos mais perdidos')}</section>
+  <div class="note">O cruzamento junta a automação ao CRM pelo nome: negócios cuja campanha tem o mesmo nome da automação. Negócios são contados pelo mês em que foram criados, e ganhos e perdidos pertencem a esse mês de criação. Dados do RD CRM, sincronizados pelo bi-digna.</div>
+  <section class="card"><h2>Do e-mail ao negócio, por automação</h2><p class="mut sm">Respeita o filtro por nome e o período no topo. Automações de captação criam negócios sem enviar e-mail, e fluxos de e-mail podem não criar negócios.</p>${rows.length ? tabela('crm', cols, rows) : '<div class="empty">Nenhuma automação corresponde ao filtro.</div>'}</section>
+  <div class="grid2"><section class="card"><h2>Por que os negócios são perdidos</h2><p class="mut sm">Motivos mais citados nas automações do filtro, em todo o histórico delas.</p>${mot.length ? `<div class="al">${mot.map(([n, q]) => `<div style="display:grid;gap:4px"><div class="r"><b>${esc(n)}</b><span style="color:var(--ink)">${nf.format(q)}</span></div><div class="sb"><div style="width:${q / mx * 100}%;background:var(--red)"></div></div></div>`).join('')}</div>` : '<p class="mut">Sem motivos registrados.</p>'}</section>
+  <section class="card"><h2>Campanhas do CRM sem automação de mesmo nome</h2><p class="mut sm">Provavelmente automações renomeadas ou excluídas. Para ligar uma delas, adicione a linha "campanha": "automação" no arquivo data/mapa_campanhas.json.</p><div class="al">${sobra.slice(0, 12).map((c) => `<div class="r"><b>${esc(c.campanha)}</b><span style="color:var(--ink)">${nf.format(c.total)} negócios</span></div>`).join('')}</div></section></div>`;
 }
 
 function render() {
@@ -259,6 +294,7 @@ function render() {
   $('tabs').innerHTML = TABS.map(([k, n]) => `<button class="tab" role="tab" data-tab="${k}" aria-selected="${S.tab === k}">${n}</button>`).join('');
   let h = '';
   if (S.tab === 'auto') h = vistaAuto();
+  else if (S.tab === 'crm') h = vistaCrm();
   else if (S.tab === 'canais') h = vistaCanais();
   else if (!rows.length) h = '<div class="card empty">Nenhum fluxo corresponde ao filtro. Tente outro termo ou limpe os filtros.</div>';
   else if (S.tab === 'geral') {
@@ -301,8 +337,8 @@ let rz; new ResizeObserver(() => { clearTimeout(rz); rz = setTimeout(() => { if 
 
 (async () => {
   try {
-    const [d, st, au] = await Promise.all([fetch('data/fluxos_mensal.json', {cache:'no-cache'}).then((r) => r.json()), fetch('data/status.json', {cache:'no-cache'}).then((r) => r.json()).catch(() => null), fetch('data/automacoes.json', {cache:'no-cache'}).then((r) => r.json()).catch(() => [])]);
-    ALL = d; STATUS = st; AUT = au;
+    const [d, st, au, cr, mp] = await Promise.all([fetch('data/fluxos_mensal.json', {cache:'no-cache'}).then((r) => r.json()), fetch('data/status.json', {cache:'no-cache'}).then((r) => r.json()).catch(() => null), fetch('data/automacoes.json', {cache:'no-cache'}).then((r) => r.json()).catch(() => []), fetch('data/crm_campanhas.json', {cache:'no-cache'}).then((r) => r.json()).catch(() => []), fetch('data/mapa_campanhas.json', {cache:'no-cache'}).then((r) => r.json()).catch(() => ({}))]);
+    ALL = d; STATUS = st; AUT = au; CRM = cr; MAPA = mp;
   } catch (e) { $('main').innerHTML = '<div class="card empty">Não foi possível carregar os dados dos fluxos.</div>'; return; }
   const p = new URLSearchParams(location.hash.slice(1)); S.q = p.get('q') || ''; S.de = p.get('de') || ''; S.ate = p.get('ate') || ''; S.st = ['enabled', 'disabled'].includes(p.get('st')) ? p.get('st') : ''; S.tab = TABS.some(([k]) => k === p.get('aba')) ? p.get('aba') : 'geral'; $('q').value = S.q;
   const em = STATUS && STATUS.em ? new Date(STATUS.em) : null, velho = em && (Date.now() - em) > 6 * 3600e3;
