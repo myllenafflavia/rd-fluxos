@@ -1,6 +1,6 @@
 {
  "ok": true,
- "em": "2026-12-03T14:35:32.187Z",
+ "em": "2026-12-03T14:47:34.064Z",
  "linhas": 60,
  "fluxos": 10,
  "desde": "2026-09",
@@ -16,5 +16,8 @@
   "negocios": 21363,
   "fonte_em": 1796307634
  },
- "vendas": null
+ "vendas": {
+  "vendas": 806,
+  "valor": 516329
+ }
 }
