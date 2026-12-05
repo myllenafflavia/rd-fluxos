@@ -1,6 +1,6 @@
 {
  "ok": true,
- "em": "2026-12-05T11:49:19.278Z",
+ "em": "2026-12-05T20:23:25.587Z",
  "linhas": 61,
  "fluxos": 10,
  "desde": "2026-09",
@@ -8,13 +8,13 @@
  "automacoes": {
   "total": 128,
   "ativas": 84,
-  "com_detalhe": 105,
+  "com_detalhe": 117,
   "buscadas_agora": 12
  },
  "crm": {
   "campanhas": 70,
-  "negocios": 21579,
-  "fonte_em": 1796470398
+  "negocios": 21601,
+  "fonte_em": 1796501413
  },
  "vendas": {
   "vendas": 813,
