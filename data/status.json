@@ -1,20 +1,20 @@
 {
  "ok": true,
- "em": "2026-12-10T22:30:09.668Z",
+ "em": "2026-12-11T12:00:49.121Z",
  "linhas": 62,
  "fluxos": 11,
  "desde": "2026-09",
  "ate": "2026-12",
  "automacoes": {
-  "total": 130,
+  "total": 131,
   "ativas": 76,
-  "com_detalhe": 130,
-  "buscadas_agora": 12
+  "com_detalhe": 131,
+  "buscadas_agora": 2
  },
  "crm": {
   "campanhas": 70,
-  "negocios": 21983,
-  "fonte_em": 1796941171
+  "negocios": 22016,
+  "fonte_em": 1796989759
  },
  "vendas": {
   "vendas": 834,
