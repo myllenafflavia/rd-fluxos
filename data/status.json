@@ -1,23 +1,23 @@
 {
  "ok": true,
- "em": "2026-12-12T05:48:25.076Z",
+ "em": "2026-12-12T21:59:46.944Z",
  "linhas": 62,
  "fluxos": 11,
  "desde": "2026-09",
  "ate": "2026-12",
  "automacoes": {
-  "total": 131,
-  "ativas": 75,
-  "com_detalhe": 131,
-  "buscadas_agora": 2
+  "total": 132,
+  "ativas": 76,
+  "com_detalhe": 132,
+  "buscadas_agora": 1
  },
  "crm": {
   "campanhas": 71,
-  "negocios": 22182,
-  "fonte_em": 1797053899
+  "negocios": 22220,
+  "fonte_em": 1797111571
  },
  "vendas": {
-  "vendas": 841,
-  "valor": 555320
+  "vendas": 843,
+  "valor": 555514
  }
 }
