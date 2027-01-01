@@ -1,6 +1,6 @@
 {
  "ok": true,
- "em": "2027-01-01T08:09:09.354Z",
+ "em": "2027-01-01T17:18:49.619Z",
  "linhas": 64,
  "fluxos": 11,
  "desde": "2026-10",
@@ -13,8 +13,8 @@
  },
  "crm": {
   "campanhas": 73,
-  "negocios": 24025,
-  "fonte_em": 1798789430
+  "negocios": 24047,
+  "fonte_em": 1798822515
  },
  "vendas": {
   "vendas": 912,
